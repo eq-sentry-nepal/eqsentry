@@ -4,13 +4,27 @@
   <link>https://eqsentry.com/map.html</link>
   <description>Recent significant earthquakes in the Nepal region, from the USGS catalogue. Not a prediction or warning service.</description>
   <language>en</language>
-  <lastBuildDate>Mon, 23 Nov 2026 07:58:03 GMT</lastBuildDate>
+  <lastBuildDate>Mon, 30 Nov 2026 08:49:15 GMT</lastBuildDate>
     <item>
-      <title>M4.6 — 73 km NNW of Gyalshing, India</title>
+      <title>M5.3 — 67 km WNW of Mangan, India</title>
+      <link>https://earthquake.usgs.gov/earthquakes/eventpage/us6000ud3i</link>
+      <guid isPermaLink="false">us6000ud3i</guid>
+      <pubDate>Tue, 24 Nov 2026 01:32:42 GMT</pubDate>
+      <description>Magnitude 5.3, depth 10 km, at 27.83N 87.95E.</description>
+    </item>
+    <item>
+      <title>M4.6 — 3 km WSW of Pīpalkoti, India</title>
+      <link>https://earthquake.usgs.gov/earthquakes/eventpage/us6000udgb</link>
+      <guid isPermaLink="false">us6000udgb</guid>
+      <pubDate>Wed, 18 Nov 2026 04:51:10 GMT</pubDate>
+      <description>Magnitude 4.6, depth 10 km, at 30.41N 79.40E.</description>
+    </item>
+    <item>
+      <title>M4.6 — 81 km NW of Mangan, India</title>
       <link>https://earthquake.usgs.gov/earthquakes/eventpage/us7000txpk</link>
       <guid isPermaLink="false">us7000txpk</guid>
       <pubDate>Wed, 11 Nov 2026 23:00:22 GMT</pubDate>
-      <description>Magnitude 4.6, depth 10 km, at 27.87N 87.89E.</description>
+      <description>Magnitude 4.6, depth 10 km, at 27.96N 87.86E.</description>
     </item>
     <item>
       <title>M4.5 — 51 km E of Lobuche, Nepal</title>
@@ -200,19 +214,5 @@
       <guid isPermaLink="false">us6000plca</guid>
       <pubDate>Tue, 21 Jan 2025 00:14:17 GMT</pubDate>
       <description>Magnitude 4.8, depth 10 km, at 28.35N 87.49E.</description>
-    </item>
-    <item>
-      <title>M5.0 — Southern Tibetan Plateau</title>
-      <link>https://earthquake.usgs.gov/earthquakes/eventpage/us6000plbf</link>
-      <guid isPermaLink="false">us6000plbf</guid>
-      <pubDate>Mon, 20 Jan 2025 21:03:11 GMT</pubDate>
-      <description>Magnitude 5.0, depth 10 km, at 28.39N 87.57E.</description>
-    </item>
-    <item>
-      <title>M4.5 — Southern Tibetan Plateau</title>
-      <link>https://earthquake.usgs.gov/earthquakes/eventpage/us6000pl3u</link>
-      <guid isPermaLink="false">us6000pl3u</guid>
-      <pubDate>Sun, 19 Jan 2025 17:56:44 GMT</pubDate>
-      <description>Magnitude 4.5, depth 10 km, at 28.35N 87.55E.</description>
     </item>
 </channel></rss>

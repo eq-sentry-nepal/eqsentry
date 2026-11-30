@@ -1,5 +1,7 @@
 id,time_utc,mag,magType,depth_km,lat,lon,place,url
-us7000txpk,2026-11-11T23:00:22Z,4.6,mb,10,27.8692,87.8857,"73 km NNW of Gyalshing, India",https://earthquake.usgs.gov/earthquakes/eventpage/us7000txpk
+us6000ud3i,2026-11-24T01:32:42Z,5.3,mb,10,27.8328,87.9467,"67 km WNW of Mangan, India",https://earthquake.usgs.gov/earthquakes/eventpage/us6000ud3i
+us6000udgb,2026-11-18T04:51:10Z,4.6,mb,10,30.4106,79.3994,"3 km WSW of Pīpalkoti, India",https://earthquake.usgs.gov/earthquakes/eventpage/us6000udgb
+us7000txpk,2026-11-11T23:00:22Z,4.6,mb,10,27.9579,87.8629,"81 km NW of Mangan, India",https://earthquake.usgs.gov/earthquakes/eventpage/us7000txpk
 us6000u45b,2026-10-22T17:11:27Z,4.5,mb,10,28.0314,87.3256,"51 km E of Lobuche, Nepal",https://earthquake.usgs.gov/earthquakes/eventpage/us6000u45b
 us6000u0hz,2026-10-06T16:53:12Z,5,mb,19.552,30.0758,79.5747,"32 km NW of Bāgeshwar, India",https://earthquake.usgs.gov/earthquakes/eventpage/us6000u0hz
 us7000tfur,2026-09-08T16:08:34Z,4.9,mb,10,29.2042,83.9776,"90 km NNE of Chitre, Nepal",https://earthquake.usgs.gov/earthquakes/eventpage/us7000tfur

@@ -1,14 +1,34 @@
 {
- "generated": "2026-11-23T07:58:03.242Z",
+ "generated": "2026-11-30T08:49:15.842Z",
  "source": "USGS Earthquake Hazards Program",
  "events": [
   {
+   "id": "us6000ud3i",
+   "mag": 5.3,
+   "place": "67 km WNW of Mangan, India",
+   "time": 1795483962417,
+   "lat": 27.8328,
+   "lon": 87.9467,
+   "depth": 10,
+   "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000ud3i"
+  },
+  {
+   "id": "us6000udgb",
+   "mag": 4.6,
+   "place": "3 km WSW of Pīpalkoti, India",
+   "time": 1794977470275,
+   "lat": 30.4106,
+   "lon": 79.3994,
+   "depth": 10,
+   "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000udgb"
+  },
+  {
    "id": "us7000txpk",
    "mag": 4.6,
-   "place": "73 km NNW of Gyalshing, India",
-   "time": 1794438022433,
-   "lat": 27.8692,
-   "lon": 87.8857,
+   "place": "81 km NW of Mangan, India",
+   "time": 1794438022438,
+   "lat": 27.9579,
+   "lon": 87.8629,
    "depth": 10,
    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000txpk"
   },
@@ -281,26 +301,6 @@
    "lon": 87.488,
    "depth": 10,
    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000plca"
-  },
-  {
-   "id": "us6000plbf",
-   "mag": 5,
-   "place": "Southern Tibetan Plateau",
-   "time": 1737406991864,
-   "lat": 28.3855,
-   "lon": 87.5651,
-   "depth": 10,
-   "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000plbf"
-  },
-  {
-   "id": "us6000pl3u",
-   "mag": 4.5,
-   "place": "Southern Tibetan Plateau",
-   "time": 1737309404997,
-   "lat": 28.3527,
-   "lon": 87.5481,
-   "depth": 10,
-   "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000pl3u"
   }
  ]
 }
