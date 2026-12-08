@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "clean-css": "^5.3.3",
-    "terser": "^5.31.6"
+    "terser": "^5.51.3"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.0.0"
