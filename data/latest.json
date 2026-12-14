@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-07T08:44:08.526Z",
+ "generated": "2026-12-14T14:40:11.273Z",
  "source": "USGS Earthquake Hazards Program",
  "events": [
   {
    "id": "us6000ud3i",
    "mag": 5.3,
-   "place": "67 km WNW of Mangan, India",
-   "time": 1795483962417,
-   "lat": 27.8328,
-   "lon": 87.9467,
+   "place": "69 km WNW of Mangan, India",
+   "time": 1795483961994,
+   "lat": 27.8532,
+   "lon": 87.9299,
    "depth": 10,
    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000ud3i"
   },
