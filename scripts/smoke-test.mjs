@@ -356,6 +356,58 @@ try {
   assert.equal(lab.stationTest(copy)[1].estimate, checks[1].estimate, "held-out peak changed estimate");
 } catch(e) { fail("Gorkha lab: " + e.message); }
 
+/* Rolling forecasts must be invariant to future earthquakes and later fault maps. */
+try {
+  const ctx = {};
+  runInNewContext(read('assets/js/experiments.js'), ctx);
+  const t = ctx.GorkhaTrials;
+  const inputs = JSON.parse(read('data/drivers.json'));
+  const seq = t.catalogue(JSON.parse(read('data/gorkha.json')).events);
+  assert.equal(seq.length, 104);
+  assert.equal(inputs.patches.length, 330);
+  assert.equal(inputs.rotation.daily[479], 1.1158);
+  assert.equal(inputs.rotation.daily.length, 575);
+  const runs = t.weeks(seq);
+  assert.equal(runs.length, 11);
+  assert.equal(runs[1].targets[1].hit.id, 'us20002ejl');
+  assert.equal(runs[0].targets[1].hit, undefined);
+  assert.equal(runs.filter(w => w.targets[0].hit).length, 7);
+  assert.equal(runs.filter(w => w.targets[1].hit).length, 1);
+  const before = seq.filter(e => e.t < 14);
+  assert.deepEqual(t.forecast(before,14), runs[1].models);
+  assert.deepEqual(t.forecast(seq,14), runs[1].models);
+  for (const w of runs) {
+    for (const {grid,mu} of w.models) {
+      assert(mu > 0 && Number.isFinite(mu));
+      assert(grid.every(x => x > 0));
+      assert(Math.abs(grid.reduce((s,v) => s+v,0)-1) < 1e-10);
+    }
+    for (const {scores} of w.targets) for (const {p,brier,loss} of scores) {
+      assert(p >= 0 && p <= 1 && brier >= 0 && brier <= 1 && Number.isFinite(loss));
+    }
+  }
+  const slow = t.slow(inputs), daily = t.daily(seq,inputs);
+  assert.equal(slow.length, 15);
+  assert.equal(daily.length, 76);
+  assert.equal(daily.filter(x => x.y).length, 14);
+  const changed = structuredClone(inputs);
+  changed.rotation.daily.fill(0,479+14);
+  changed.counts[2000] = 200;
+  assert.equal(t.slow(changed)[0].plus, slow[0].plus);
+  assert.equal(t.daily(before, changed)[0].plus, daily[0].plus);
+  for (const variant of [0,1,2]) {
+    const fit = t.stress(inputs,seq,variant);
+    assert.equal(fit.inside.length,42);
+    assert.equal(fit.hits,[6,8,24][variant]);
+    assert(fit.values.every(Number.isFinite));
+    assert(Math.min(...fit.values)<0 && Math.max(...fit.values)>0);
+  }
+  assert.equal(t.loading(1),5.34);
+  const zero = structuredClone(inputs);
+  zero.patches.forEach(r=>{ r[4]=0; });
+  assert(t.stress(zero, seq).values.every(x=>x===0));
+} catch (e) { fail("Gorkha trials: " + e.message); }
+
 /* Monitor failures must be recorded, and retries must respect rate limits. */
 try {
   const timers = [];
