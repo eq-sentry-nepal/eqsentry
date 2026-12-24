@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://plausible.io https://gc.zgo.at https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://unpkg.com https://*.basemaps.cartocdn.com; connect-src 'self' https://earthquake.usgs.gov https://www.seismicportal.eu https://api.eqsentry.com https://*.onrender.com http://localhost:8787 https://plausible.io https://*.goatcounter.com https://raw.githubusercontent.com https://va.vercel-scripts.com https://*.vercel-scripts.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>Gorkha 2015 · EQ Sentry Research Lab</title>
-  <meta name="description" content="Test an aftershock model against 90 days of USGS observations and explore 108 Kathmandu Valley strong-motion recordings from the 2015 Gorkha sequence.">
+  <title>Nepal earthquake replays · EQ Sentry Research Lab</title>
+  <meta name="description" content="Compare earthquake models with seven historical Nepal sequences from 1980 to 2023. Explore first-event maps, weekly outcomes and Gorkha fault reconstructions.">
   <link rel="icon" href="assets/icons/icon.svg">
   <link rel="canonical" href="https://www.eqsentry.com/lab.html">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -14,10 +14,10 @@
   <script type="application/json" id="page-i18n">
 {
     "en": {
-        "lab.title": "Gorkha, 2015",
+        "lab.title": "Nepal earthquake replays",
         "lab.askOriginal": "Aftershock counts, stations and waveforms",
-        "lab.ask": "Replay the sequence one week at a time. Compare each model with the earthquakes that followed.",
-        "lab.save": "Download observations",
+        "lab.ask": "Seven earthquakes, one set of equations. Compare the estimates with what USGS recorded in the following weeks.",
+        "lab.save": "Nepal data",
         "lab.depth": "Depth",
         "lab.historic": "Historical analysis only",
         "lab.loading": "Reading the observation archive…",
@@ -65,9 +65,9 @@
         "lab.source": "Reproduce the import"
     },
     "ne": {
-        "lab.title": "गोरखा, २०१५",
+        "lab.title": "नेपालका ऐतिहासिक भूकम्प",
         "lab.askOriginal": "परकम्प सङ्ख्या, केन्द्र र तरङ्ग",
-        "lab.ask": "एक साताका दरले परकम्पको क्रम हेर्नुहोस् र प्रत्येक मोडेललाई त्यसपछि भएका भूकम्पसँग तुलना गर्नुहोस्।",
+        "lab.ask": "सात भूकम्पमा एउटै समीकरणको अनुमान र त्यसपछिका सातामा USGS ले अभिलेख गरेका घटना तुलना गर्नुहोस्।",
         "lab.save": "तथ्याङ्क डाउनलोड",
         "lab.depth": "गहिराइ",
         "lab.historic": "ऐतिहासिक अध्ययन मात्र",
@@ -127,12 +127,10 @@
       <h1><span data-i18n="lab.title"></span></h1>
       <p><span data-i18n="lab.ask"></span></p>
     </div>
-    <a class="labLink" href="data/gorkha.json" download><span data-i18n="lab.save"></span> ↓</a>
+    <a class="labLink" href="data/nepal-replays.json" download><span data-i18n="lab.save"></span> ↓</a>
   </div>
   <div class="labStrip">
-    <a href="https://earthquake.usgs.gov/earthquakes/eventpage/us20002926" target="_blank" rel="noopener">Mw 7.8 ↗</a>
-    <span>25 Apr 2015 · 11:56 NPT</span><span>28.2305° N · 84.7314° E</span>
-    <span><span data-i18n="lab.depth"></span> 8.22 km</span>
+    <span>1980 – 2023</span><span>USGS · IERS</span><span>M4.5+ / M6.0+</span><span>R 250 km</span>
     <strong><span data-i18n="lab.historic"></span></strong>
   </div>
   <div id="experiments"></div>
@@ -140,6 +138,12 @@
   <noscript>Enable JavaScript to run this study.</noscript>
   <div id="study" hidden>
     <h2 id="originalStudy"><span data-i18n="lab.askOriginal"></span></h2>
+    <div class="labStrip">
+      <a href="https://earthquake.usgs.gov/earthquakes/eventpage/us20002926" target="_blank" rel="noopener">Gorkha · Mw 7.8 ↗</a>
+      <span>25 Apr 2015 · 11:56 NPT</span><span>28.2305° N · 84.7314° E</span>
+      <span><span data-i18n="lab.depth"></span> 8.22 km</span>
+      <a href="data/gorkha.json" download>Gorkha JSON ↓</a>
+    </div>
     <form id="settings">
       <label><span data-i18n="lab.threshold"></span><select id="minMag"><option value="0" data-i18n="lab.all"></option><option value="4">M4.0+</option><option value="4.5" selected>M4.5+</option><option value="5">M5.0+</option></select></label>
       <label><span data-i18n="lab.fit"></span><select id="fit"><option>1</option><option>3</option><option selected>7</option><option>14</option></select></label>

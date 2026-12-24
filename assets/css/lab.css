@@ -104,3 +104,24 @@
  #lab .trialGrid .trialMap { max-width:440px;margin:auto;width:100%; }
  #lab .trialTable th { overflow-wrap:anywhere; }
 }
+
+/* Historical week selector */
+#lab .seqList { display:grid;gap:7px; }
+#lab .seqLine { display:grid;grid-template-columns: minmax(148px,1fr) 4fr;align-items:center;gap:8px; }
+#lab .seqLine span { font-size:.86rem;font-weight:600; }
+#lab .seqLine > div { display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px; }
+#lab .seqLine button { padding:0;min-height:35px;font-size:.83rem;color:var(--ink-soft);background:var(--surface);border-radius:6px; }
+#lab .seqLine button.activeWeek { color:var(--orange);background:color-mix(in srgb,var(--orange) 10%,var(--surface));border-color:color-mix(in srgb,var(--orange) 25%,var(--line)); }
+#lab .seqLine button:hover,#lab .seqLine button[aria-pressed="true"] { box-shadow:inset 0 0 0 1px var(--aqua);border-color:var(--aqua); }
+#lab .seqLine button:focus-visible { z-index:1; }
+#lab #compare details .labScroll { margin:8px 0 16px; }
+#lab #compare .labStats b { font-size:clamp(1.4rem,2.8vw,2rem); }
+@media(max-width:680px) {
+ #lab .seqLine { grid-template-columns:1fr;gap:5px; }
+ #lab .seqList { gap:13px; }
+ #lab .seqLine > div { gap:3px; }
+ #lab .seqLine button { min-height:37px; }
+ #lab .trialTable { font-size:.78rem; }
+ #lab #studyPick { width:100%; }
+ #lab .trialSet label:has(#studyPick) { flex-basis:100%; }
+}
