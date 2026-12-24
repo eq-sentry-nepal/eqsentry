@@ -35,68 +35,196 @@
   <meta name="twitter:image" content="https://www.eqsentry.com/assets/icons/og-image.png" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <script type="application/json" id="page-i18n">
-    {
-      "en": {
-        "meta.title": "Live Earthquake Map — EQ Sentry Nepal", "meta.desc": "Real-time earthquake map for Nepal and the Himalaya: live USGS data, the full stored catalogue since 1911, and notable historic events.",
-        "map.h1": "Earthquake map", "map.p.month": "30 days", "map.retry": "Retry", "map.unavailable": "Unavailable", "map.live": "LIVE", "map.eqgone": "That earthquake is no longer in this feed — showing all recent events.", "map.snd.on": "🔔 Sound on new quake: on", "map.snd.off": "🔕 Sound on new quake: off", "map.pwave": "P-wave", "map.swave": "S-wave",
+{
+    "en": {
+        "meta.title": "Live Earthquake Map — EQ Sentry Nepal",
+        "meta.desc": "Real-time earthquake map for Nepal and the Himalaya: live USGS data, the full stored catalogue since 1911, and notable historic events.",
+        "map.h1": "Earthquake map",
+        "map.p.month": "30 days",
+        "map.retry": "Retry",
+        "map.unavailable": "Unavailable",
+        "map.live": "LIVE",
+        "map.eqgone": "That earthquake is no longer in this feed — showing all recent events.",
+        "map.snd.on": "🔔 Sound on new quake: on",
+        "map.snd.off": "🔕 Sound on new quake: off",
+        "map.pwave": "P-wave",
+        "map.swave": "S-wave",
         "map.src": "Data source",
-        "src.live": "USGS", "src.catalog": "Catalogue", "src.notable": "Notable", "src.emsc": "EMSC",
-        "map.layers": "Layers", "map.heatmap": "Heatmap", "map.plates": "Plate boundaries",
-        "map.region": "Region", "map.r.nepal": "Nepal", "map.r.south": "South Asia", "map.r.world": "World",
-        "map.period": "Time", "map.p.day": "24h", "map.p.week": "7 days", "map.minmag": "Min magnitude",
-        "map.daterange": "Date range", "map.from": "From", "map.to": "To", "map.dp.all": "All", "map.dp.1y": "1 yr", "map.dp.10y": "10 yr", "map.dp.2015": "Since 2015", "map.filtermag": "Minimum magnitude", "map.mm.all": "All",
-        "map.b25": "2.5+", "map.b45": "4.5+", "map.b5": "5+", "map.b6": "6+", "map.b7": "7+",
-        "map.loading": "Loading…", "map.error": "Couldn't load data. Check your connection and retry.",
+        "src.live": "USGS",
+        "src.catalog": "Catalogue",
+        "src.notable": "Notable",
+        "src.emsc": "EMSC",
+        "map.layers": "Layers",
+        "map.heatmap": "Heatmap",
+        "map.plates": "Plate boundaries",
+        "map.region": "Region",
+        "map.r.nepal": "Nepal",
+        "map.r.south": "South Asia",
+        "map.r.world": "World",
+        "map.period": "Time",
+        "map.p.day": "24h",
+        "map.p.week": "7 days",
+        "map.minmag": "Min magnitude",
+        "map.daterange": "Date range",
+        "map.from": "From",
+        "map.to": "To",
+        "map.dp.all": "All",
+        "map.dp.1y": "1 yr",
+        "map.dp.10y": "10 yr",
+        "map.dp.2015": "Since 2015",
+        "map.filtermag": "Minimum magnitude",
+        "map.mm.all": "All",
+        "map.b25": "2.5+",
+        "map.b45": "4.5+",
+        "map.b5": "5+",
+        "map.b6": "6+",
+        "map.b7": "7+",
+        "map.loading": "Loading…",
+        "map.error": "Couldn't load data. Check your connection and retry.",
         "map.empty": "No earthquakes match these filters.",
-        "map.quakes": "quakes", "map.events": "events", "map.largest": "largest",
-        "map.depth": "Depth", "map.viewusgs": "View on USGS", "map.viewemsc": "View on EMSC", "map.deaths": "deaths",
-        "map.new": "New earthquake", "map.mmi": "Intensity (MMI)",
-        "map.nearme": "📍 Quakes near me", "map.you": "You are here", "map.nearest": "Nearest recorded quake",
-        "map.share": "🔗 Copy link", "map.copied": "Link copied — this view's filters travel with it.",
+        "map.quakes": "quakes",
+        "map.events": "events",
+        "map.largest": "largest",
+        "map.depth": "Depth",
+        "map.viewusgs": "View on USGS",
+        "map.viewemsc": "View on EMSC",
+        "map.deaths": "deaths",
+        "map.new": "New earthquake",
+        "map.mmi": "Intensity (MMI)",
+        "map.nearme": "📍 Quakes near me",
+        "map.you": "You are here",
+        "map.nearest": "Nearest recorded quake",
+        "map.share": "🔗 Copy link",
+        "map.copied": "Link copied — this view's filters travel with it.",
         "map.full": "⛶ Fullscreen",
         "map.youline": "From you: {d} km · P-wave would arrive in ~{p}s, strong S-waves in ~{s}s",
-        "map.locating": "Finding your location…", "map.geoerr": "Couldn't get your location.",
-        "map.felt": "Felt reports", "map.cdi": "Community intensity", "map.dyfi": "Did you feel it? Report →", "map.stopwave": "Stop animation",
+        "map.locating": "Finding your location…",
+        "map.geoerr": "Couldn't get your location.",
+        "map.felt": "Felt reports",
+        "map.cdi": "Community intensity",
+        "map.dyfi": "Did you feel it? Report →",
+        "map.stopwave": "Stop animation",
         "map.catalognote": "Stored catalogue — {count|811} significant quakes (M4.5+) in the Nepal region, {since|1911}–{to|2026} (USGS).",
-        "map.notablenote": "Eight historic, high-impact earthquakes affecting Nepal, 1934–2025.",
+        "map.notablenote": "Selected historical earthquakes affecting Nepal, filtered by epicentre.",
         "map.livenote": "Real-time worldwide feed from USGS (United States Geological Survey).",
         "map.emscnote": "Real-time worldwide feed from EMSC (European-Mediterranean Seismological Centre) — an independent agency, handy for cross-checking USGS.",
-        "leg.minor": "<3", "leg.light": "3–3.9", "leg.moderate": "4–4.9", "leg.strong": "5–5.9", "leg.major": "6+",
+        "leg.minor": "<3",
+        "leg.light": "3–3.9",
+        "leg.moderate": "4–4.9",
+        "leg.strong": "5–5.9",
+        "leg.major": "6+",
         "map.about.t": "How to read this map",
-        "map.about.p": "Each circle is one earthquake — larger and redder means stronger. Switch the data source between USGS and EMSC (two independent real-time global agencies), the stored Nepal Catalogue (every M4.5+ event since 1911, from USGS), and Notable historic events. Use the Layers control to overlay a density heatmap and the India–Eurasia tectonic plate boundary. Click any circle or list item for details and its official USGS or EMSC report.",
-        "map.note": "Live data updates continuously from the USGS Earthquake Hazards Program. This is monitoring of events that have already occurred — not a prediction or early-warning system."
-      },
-      "ne": {
-        "meta.title": "प्रत्यक्ष भूकम्प नक्सा — EQ Sentry नेपाल", "meta.desc": "नेपाल क्षेत्रका पछिल्ला भूकम्प USGS/EMSC बाट लाइभ — म्याग्निच्युड, गहिराइ, तरङ्ग आगमन र सूचनाहरू।",
-        "map.h1": "भूकम्प नक्सा", "map.p.month": "३० दिन", "map.retry": "फेरि प्रयास", "map.unavailable": "अनुपलब्ध", "map.live": "लाइभ", "map.eqgone": "उक्त भूकम्प अब यो फिडमा छैन — पछिल्ला सबै घटना देखाइँदै।", "map.snd.on": "🔔 नयाँ भूकम्पमा आवाज: चालु", "map.snd.off": "🔕 नयाँ भूकम्पमा आवाज: बन्द", "map.pwave": "P-तरङ्ग", "map.swave": "S-तरङ्ग",
+        "map.about.p": "Latest shows reported earthquakes by origin time. Select a circle or event for depth, time and the agency report. The Nepal view uses a generalized Natural Earth boundary. Choose South Asia for nearby events across the border. Triangles mark registry locations. The map also offers a heatmap and approximate plate boundaries.",
+        "map.note": "Wave rings replay a reported earthquake at simplified constant speeds. They show neither measured shaking nor an early warning. EQ Sentry cannot predict the next earthquake.",
+        "map.latest": "Latest",
+        "map.newest": "Most recent",
+        "map.latestnote": "USGS and EMSC, newest first. Near-matching reports are combined. EMSC returns up to 900 reports.",
+        "map.partial": "One feed unavailable",
+        "map.stations": "Stations",
+        "map.choose": "Find a station",
+        "map.registry": "Seismic stations",
+        "map.open": "Listed open",
+        "map.unknown": "Status unknown",
+        "map.snapshot": "Partial registry, December 2026. Live station signals and health are unavailable.",
+        "map.fit": "Fit Nepal",
+        "map.replay": "Simulation",
+        "map.outside": "Outside Nepal. Choose South Asia or World to explore nearby events."
+    },
+    "ne": {
+        "meta.title": "प्रत्यक्ष भूकम्प नक्सा — EQ Sentry नेपाल",
+        "meta.desc": "नेपाल क्षेत्रका पछिल्ला भूकम्प USGS/EMSC बाट लाइभ — म्याग्निच्युड, गहिराइ, तरङ्ग आगमन र सूचनाहरू।",
+        "map.h1": "भूकम्प नक्सा",
+        "map.p.month": "३० दिन",
+        "map.retry": "फेरि प्रयास",
+        "map.unavailable": "अनुपलब्ध",
+        "map.live": "लाइभ",
+        "map.eqgone": "उक्त भूकम्प अब यो फिडमा छैन — पछिल्ला सबै घटना देखाइँदै।",
+        "map.snd.on": "🔔 नयाँ भूकम्पमा आवाज: चालु",
+        "map.snd.off": "🔕 नयाँ भूकम्पमा आवाज: बन्द",
+        "map.pwave": "P-तरङ्ग",
+        "map.swave": "S-तरङ्ग",
         "map.src": "तथ्याङ्क स्रोत",
-        "src.live": "USGS", "src.catalog": "सूची", "src.notable": "उल्लेखनीय", "src.emsc": "EMSC",
-        "map.layers": "तहहरू", "map.heatmap": "हिटम्याप", "map.plates": "प्लेट सीमा",
-        "map.region": "क्षेत्र", "map.r.nepal": "नेपाल", "map.r.south": "दक्षिण एसिया", "map.r.world": "विश्व",
-        "map.period": "समय", "map.p.day": "२४ घण्टा", "map.p.week": "७ दिन", "map.minmag": "न्यून म्याग्निच्युड",
-        "map.daterange": "मिति दायरा", "map.from": "देखि", "map.to": "सम्म", "map.dp.all": "सबै", "map.dp.1y": "१ वर्ष", "map.dp.10y": "१० वर्ष", "map.dp.2015": "२०१५ यता", "map.filtermag": "न्यूनतम म्याग्निच्युड", "map.mm.all": "सबै",
-        "map.b25": "२.५+", "map.b45": "४.५+", "map.b5": "५+", "map.b6": "६+", "map.b7": "७+",
-        "map.loading": "लोड हुँदै…", "map.error": "तथ्याङ्क लोड भएन। इन्टरनेट जाँची पुनः प्रयास गर्नुहोस्।",
+        "src.live": "USGS",
+        "src.catalog": "सूची",
+        "src.notable": "उल्लेखनीय",
+        "src.emsc": "EMSC",
+        "map.layers": "तहहरू",
+        "map.heatmap": "हिटम्याप",
+        "map.plates": "प्लेट सीमा",
+        "map.region": "क्षेत्र",
+        "map.r.nepal": "नेपाल",
+        "map.r.south": "दक्षिण एसिया",
+        "map.r.world": "विश्व",
+        "map.period": "समय",
+        "map.p.day": "२४ घण्टा",
+        "map.p.week": "७ दिन",
+        "map.minmag": "न्यून म्याग्निच्युड",
+        "map.daterange": "मिति दायरा",
+        "map.from": "देखि",
+        "map.to": "सम्म",
+        "map.dp.all": "सबै",
+        "map.dp.1y": "१ वर्ष",
+        "map.dp.10y": "१० वर्ष",
+        "map.dp.2015": "२०१५ यता",
+        "map.filtermag": "न्यूनतम म्याग्निच्युड",
+        "map.mm.all": "सबै",
+        "map.b25": "२.५+",
+        "map.b45": "४.५+",
+        "map.b5": "५+",
+        "map.b6": "६+",
+        "map.b7": "७+",
+        "map.loading": "लोड हुँदै…",
+        "map.error": "तथ्याङ्क लोड भएन। इन्टरनेट जाँची पुनः प्रयास गर्नुहोस्।",
         "map.empty": "यी फिल्टरसँग मिल्ने भूकम्प छैन।",
-        "map.quakes": "भूकम्प", "map.events": "घटना", "map.largest": "सबैभन्दा ठूलो",
-        "map.depth": "गहिराइ", "map.viewusgs": "USGS मा हेर्नुहोस्", "map.viewemsc": "EMSC मा हेर्नुहोस्", "map.deaths": "मृत्यु",
-        "map.new": "नयाँ भूकम्प", "map.mmi": "तीव्रता (MMI)",
-        "map.nearme": "📍 मेरो नजिकका भूकम्प", "map.you": "तपाईं यहाँ हुनुहुन्छ", "map.nearest": "नजिकको दर्ता भूकम्प",
-        "map.share": "🔗 लिङ्क कपी", "map.copied": "लिङ्क कपी भयो — फिल्टरसहितको दृश्य साझा गर्नुहोस्।",
+        "map.quakes": "भूकम्प",
+        "map.events": "घटना",
+        "map.largest": "सबैभन्दा ठूलो",
+        "map.depth": "गहिराइ",
+        "map.viewusgs": "USGS मा हेर्नुहोस्",
+        "map.viewemsc": "EMSC मा हेर्नुहोस्",
+        "map.deaths": "मृत्यु",
+        "map.new": "नयाँ भूकम्प",
+        "map.mmi": "तीव्रता (MMI)",
+        "map.nearme": "📍 मेरो नजिकका भूकम्प",
+        "map.you": "तपाईं यहाँ हुनुहुन्छ",
+        "map.nearest": "नजिकको दर्ता भूकम्प",
+        "map.share": "🔗 लिङ्क कपी",
+        "map.copied": "लिङ्क कपी भयो — फिल्टरसहितको दृश्य साझा गर्नुहोस्।",
         "map.full": "⛶ पूर्ण स्क्रिन",
         "map.youline": "तपाईंबाट: {d} कि.मी. · P-तरंग ~{p} से.मा, बलियो S-तरंग ~{s} से.मा आइपुग्छ",
-        "map.locating": "तपाईंको स्थान खोज्दै…", "map.geoerr": "तपाईंको स्थान पाउन सकिएन।",
-        "map.felt": "महसुस रिपोर्ट", "map.cdi": "सामुदायिक तीव्रता", "map.dyfi": "के महसुस गर्नुभयो? रिपोर्ट →", "map.stopwave": "एनिमेसन रोक्नुहोस्",
+        "map.locating": "तपाईंको स्थान खोज्दै…",
+        "map.geoerr": "तपाईंको स्थान पाउन सकिएन।",
+        "map.felt": "महसुस रिपोर्ट",
+        "map.cdi": "सामुदायिक तीव्रता",
+        "map.dyfi": "के महसुस गर्नुभयो? रिपोर्ट →",
+        "map.stopwave": "एनिमेसन रोक्नुहोस्",
         "map.catalognote": "भण्डारित सूची — नेपाल क्षेत्रमा {count|811} उल्लेखनीय भूकम्प (M४.५+), {since|1911}–{to|2026} (USGS)।",
-        "map.notablenote": "नेपाललाई प्रभाव पारेका आठ ऐतिहासिक, ठूलो असरका भूकम्प, १९३४–२०२५।",
+        "map.notablenote": "केन्द्रबिन्दुका आधारमा छानिएका नेपालमा प्रभाव पारेका ऐतिहासिक भूकम्पहरू।",
         "map.livenote": "USGS (संयुक्त राज्य भूगर्भ सर्वेक्षण) बाट वास्तविक-समयको विश्वव्यापी फिड।",
         "map.emscnote": "EMSC (युरोपेली–भूमध्य भूकम्प केन्द्र) बाट वास्तविक-समयको विश्वव्यापी फिड — स्वतन्त्र निकाय, USGS सँग मिलान गर्न उपयोगी।",
-        "leg.minor": "<३", "leg.light": "३–३.९", "leg.moderate": "४–४.९", "leg.strong": "५–५.९", "leg.major": "६+",
+        "leg.minor": "<३",
+        "leg.light": "३–३.९",
+        "leg.moderate": "४–४.९",
+        "leg.strong": "५–५.९",
+        "leg.major": "६+",
         "map.about.t": "यो नक्सा कसरी पढ्ने",
-        "map.about.p": "प्रत्येक गोलो एउटा भूकम्प हो — ठूलो र रातो भनेको बढी शक्तिशाली। तथ्याङ्क स्रोतलाई USGS र EMSC (दुई स्वतन्त्र वास्तविक-समय विश्वव्यापी निकाय), भण्डारित नेपाल सूची (USGS बाट, १९११ यताका सबै M४.५+), र उल्लेखनीय ऐतिहासिक घटनाबीच बदल्नुहोस्। तह नियन्त्रणबाट घनत्व हिटम्याप र भारत–युरेसिया प्लेट सीमा देखाउन सक्नुहुन्छ। विवरण र आधिकारिक USGS वा EMSC प्रतिवेदनका लागि कुनै पनि गोलो वा सूचीमा क्लिक गर्नुहोस्।",
-        "map.note": "प्रत्यक्ष तथ्याङ्क USGS Earthquake Hazards Program बाट निरन्तर अद्यावधिक हुन्छ। यो पहिले नै भइसकेका घटनाको निगरानी हो — पूर्वानुमान वा पूर्व-चेतावनी होइन।"
-      }
+        "map.about.p": "पछिल्ला घटनाहरू भूकम्प गएको समयअनुसार देखाइन्छन्। गहिराइ, समय र स्रोत हेर्न गोलो वा घटना छान्नुहोस्। नेपालको सीमा Natural Earth बाट लिइएको अनुमानित रेखा हो। सीमापारका घटनाका लागि दक्षिण एसिया छान्नुहोस्। त्रिकोणहरूले सूचीकृत मापन केन्द्र देखाउँछन्। हिटम्याप र अनुमानित प्लेट सीमा पनि हेर्न सकिन्छ।",
+        "map.note": "तरङ्गका वृत्तहरू स्थिर गति मानेर विगतको भूकम्पको अनुकरण गर्छन्। यी वास्तविक कम्पनको मापन वा पूर्वचेतावनी होइनन्। EQ Sentry ले अर्को भूकम्पको भविष्यवाणी गर्न सक्दैन।",
+        "map.latest": "पछिल्ला",
+        "map.newest": "सबैभन्दा पछिल्लो",
+        "map.latestnote": "USGS र EMSC का नयाँ घटना पहिले देखाइन्छ। मिल्दाजुल्दा रिपोर्ट एकै ठाउँमा राखिन्छन्। EMSC बाट बढीमा ९०० रिपोर्ट आउँछन्।",
+        "map.partial": "एउटा स्रोत उपलब्ध छैन",
+        "map.stations": "मापन केन्द्र",
+        "map.choose": "मापन केन्द्र छान्नुहोस्",
+        "map.registry": "भूकम्प मापन केन्द्रहरू",
+        "map.open": "खुला सूचीकृत",
+        "map.unknown": "स्थिति अज्ञात",
+        "map.snapshot": "डिसेम्बर २०२६ को आंशिक सूची। केन्द्रबाट प्रत्यक्ष सङ्केत र सञ्चालनको जानकारी उपलब्ध छैन।",
+        "map.fit": "पूरै नेपाल",
+        "map.replay": "अनुकरण",
+        "map.outside": "नेपाल बाहिर। नजिकका घटना हेर्न दक्षिण एसिया वा विश्व छान्नुहोस्।"
     }
+}
   </script>
   <script>
     window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
@@ -113,11 +241,13 @@
         <h1 style="font-size:1.1rem;margin:0 0 14px;display:flex;align-items:center;gap:10px">
           <span data-i18n="map.h1"></span> <span class="badge" id="sourceBadge"></span>
         </h1>
-        <button type="button" class="btn btn-ghost" id="sndToggle" aria-pressed="false" style="width:100%;margin:0 0 14px;font-size:.86rem"></button>
+        <button type="button" id="mostRecent" hidden></button>
+        <div id="partialFeed" role="status" hidden></div>
 
         <p class="ctrl-label" data-i18n="map.src"></p>
         <div class="seg" id="segSource">
-          <button data-value="live" class="active" data-i18n="src.live"></button>
+          <button data-value="latest" class="active" data-i18n="map.latest"></button>
+          <button data-value="live" data-i18n="src.live"></button>
           <button data-value="emsc" data-i18n="src.emsc"></button>
           <button data-value="catalog" data-i18n="src.catalog"></button>
           <button data-value="notable" data-i18n="src.notable"></button>
@@ -138,8 +268,8 @@
               <p class="ctrl-label" data-i18n="map.period"></p>
               <div class="seg" id="segPeriod">
                 <button data-value="day" data-i18n="map.p.day"></button>
-                <button data-value="week" class="active" data-i18n="map.p.week"></button>
-                <button data-value="month" data-i18n="map.p.month"></button>
+                <button data-value="week" data-i18n="map.p.week"></button>
+                <button data-value="month" class="active" data-i18n="map.p.month"></button>
               </div>
             </div>
             <div>
@@ -175,11 +305,21 @@
 
         <p class="ctrl-label" data-i18n="map.layers"></p>
         <div class="seg" id="layerToggles">
+          <button id="btnStations" data-i18n="map.stations"></button>
           <button id="btnHeat" data-i18n="map.heatmap"></button>
           <button id="btnPlates" data-i18n="map.plates"></button>
         </div>
 
+        <section id="stationPanel" hidden>
+          <label for="stationPicker"><span data-i18n="map.registry"></span> · <span id="stationCount"></span></label>
+          <select id="stationPicker"></select>
+          <div id="stationKey"></div>
+          <span data-i18n="map.snapshot"></span>
+          <a href="https://doi.org/10.31905/EL3FQQ40" target="_blank" rel="noopener">ISC · IR (2026) ↗</a>
+          · <a href="https://ds.iris.edu/mda/NQ/KTNP2/" target="_blank" rel="noopener">USGS NetQuakes ↗</a>
+        </section>
         <p id="srcNote" class="muted" style="font-size:.78rem;margin:12px 0 0;line-height:1.45"></p>
+        <button type="button" class="btn btn-ghost" id="sndToggle" aria-pressed="false" style="width:100%;margin:10px 0 0;font-size:.86rem"></button>
         <button class="btn btn-outline" id="btnNearMe" style="width:100%;margin-top:14px;justify-content:center" data-i18n="map.nearme"></button>
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="btn btn-outline" id="btnShare" style="flex:1;justify-content:center;font-size:.82rem;padding:.55rem .6rem" data-i18n="map.share"></button>

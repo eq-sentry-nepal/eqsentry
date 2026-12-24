@@ -257,6 +257,67 @@ try {
   assert.equal(engine.get().live, false, "loading history cannot restore a live feed");
 } catch (e) { fail("live feeds: " + e.message); }
 
+/* Inject a test handle into the source closure in the VM only. No public test API. */
+if (path.resolve(ROOT) === path.resolve(SOURCE_ROOT))
+  try {
+    const feeds = {},
+      location = { hash: "" };
+    const ctx = {
+      location,
+      document: { readyState: "loading", addEventListener() {} },
+      window: { EQ_FEED_URL: () => "usgs", EQ_EMSC_URL: () => "emsc" },
+      fetch: async (url) => feeds[url],
+      AbortController,
+      clearTimeout,
+      setTimeout,
+    };
+    runInNewContext(
+      read("assets/js/map.js").replace(
+        "  if (document.readyState",
+        "  window.test={hashToState,state,withinView,stations,fetchEvents,missing:()=>missing}; if (document.readyState",
+      ),
+      ctx,
+    );
+    const a = ctx.window.test;
+    const event = (id, lon, lat, t) => ({
+      id,
+      geometry: { coordinates: [lon, lat, 10] },
+      properties: { time: t, mag: 4 },
+    });
+    const feed = (...features) => ({ ok: true, json: async () => ({ features }) });
+
+    a.hashToState();
+    assert.equal(a.state.source, "latest");
+    assert.equal(a.state.period, "month");
+    assert.equal(a.withinView(a.stations.map((s) => ({ lon: s[3], lat: s[2] }))).length, 37);
+    assert.equal(new Set(a.stations.map((s) => s[0])).size, 37);
+    assert.equal(a.stations.filter((s) => s[5]).length, 16);
+    feeds.usgs = feed(event("us", 85.32, 27.71, 40000), event("india", 85.1, 26.27, 900000));
+    feeds.emsc = feed(
+      event("match", 85.31, 27.72, 41000),
+      event("new", 83.98, 28.2, 60000),
+      event("other", 83.99, 28.21, 62000),
+      event("outside", 87.1, 30.5, 70000),
+    );
+    let result = a.withinView(await a.fetchEvents());
+    assert.equal(result.map((e) => e.id).join(), "other,new,us");
+    assert.ok(result[2].alsoEMSC);
+    feeds.emsc = { ok: false };
+    assert.equal(a.withinView(await a.fetchEvents()).length, 1);
+    assert.equal(a.missing(), "EMSC");
+    feeds.usgs = { ok: false };
+    await assert.rejects(a.fetchEvents());
+    feeds.emsc = { ok: true, status: 204 };
+    assert.equal((await a.fetchEvents()).length, 0);
+    assert.equal(a.missing(), "USGS");
+    location.hash = "#src=catalog&stations=0";
+    a.hashToState();
+    assert.equal(a.state.source, "catalog");
+    assert.equal(a.state.stations, false);
+  } catch (e) {
+    fail("Nepal map: " + e.message);
+  }
+
 /* Monitor failures must be recorded, and retries must respect rate limits. */
 try {
   const timers = [];
