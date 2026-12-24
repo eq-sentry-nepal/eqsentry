@@ -16,19 +16,29 @@ async function download(url) {
   return bytes;
 }
 function record(name, data) {
-  const text = data.toString("utf8").trim();
-  const points = text.split(/\r?\n/).map(s=>s.trim().split(/\s+/).map(Number))
+  const text=data.toString("utf8").trim(), main=name.endsWith(".dat");
+  const matches=text.match(/(?:acceleration data at |Station code\s+)([A-Z]{3})/i);
+  const sta=matches?.[1].toUpperCase();
+  const points=text.split(/\r?\n/).map(s=>s.trim().split(/\s+/).map(Number))
     .filter(row => row.length === 4 && row.every(Number.isFinite));
-  if (out.traces.length < 6 || /\.dat$/i.test(name)) note(name + " " + points.length + " rows " + text.slice(0,510));
-  if (points.length < 1000) return;
-  const peak = [0,0,0], trace = [];
-  for (let i=0; i<points.length; ++i) {
-    const row = points[i];
-    for (let k=0;k<3;k++) peak[k] = Math.max(peak[k],Math.abs(row[k+1]));
-    const at = Math.floor(i*120/points.length);
-    trace[at] = Math.max(trace[at]||0, Math.abs(row[1]),Math.abs(row[2]));
+  if(!sta || !/^(KTP|TVU|PTN|THM|KPN|PPR|RNB|BKT)$/.test(sta) ||
+     points.length !== (main ? 10000 : 18000) ||
+     points.some((r,i)=>Math.abs(r[0]-points[0][0]-.01*i)>.0001)) throw Error("Unexpected format: "+name);
+  if (main) note(name+" "+text.slice(510,1650));
+  const peak=[0,0,0], trace=[], energy=[];
+  let sum=0;
+  for (let i=0;i<points.length;i++) {
+    const row=points[i];
+    for(let k=0;k<3;k++)peak[k]=Math.max(peak[k],Math.abs(row[k+1]));
+    const at=Math.floor(i*120/points.length);
+    trace[at]=Math.max(trace[at]||0,Math.abs(row[1]),Math.abs(row[2]));
+    sum+=row[1]**2+row[2]**2;
+    energy.push(sum);
   }
-  out.traces.push([name, points.length, ...peak, trace.map(v=>Math.round(100*v/Math.max(peak[0],peak[1])))]);
+  const q=f=>energy.findIndex(v=>v>=f*sum);
+  const width=(q(.95)-q(.05))/100;
+  const key=name.match(/(15\d{8})\./)[1];
+  out.traces.push([key,sta,...peak,width,trace.map(v=>Math.round(100*v/Math.max(peak[0],peak[1]))),name]);
 }
 async function readFirst(list,minimum) {
   for (const url of list) {
@@ -46,19 +56,20 @@ async function archiveInfo(){
 }
 async function intensity(){
   out.shaking=[];
-  for (const id of ["us20002926","us20002ejl","us200029bt","us2000292y"]) {
+  for (const id of ["us20002926","us20002ejl","us200029bt","us2000292y","us20002bi4","us20002ek5"]) {
     const data=JSON.parse(await download("https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/"+id+".geojson"));
     const file=data.properties.products.shakemap?.[0]?.contents?.["download/stationlist.json"];
     if(!file || new URL(file.url).hostname!=="earthquake.usgs.gov")continue;
     const fc=JSON.parse(await download(file.url));
     const stations=fc.features.filter(s=>s.properties.station_type==="seismic" && s.properties.pga!=null);
     note(id+" stations "+stations.length+" "+JSON.stringify(stations[0]||fc.features[0]).slice(0,570));
-    for(const f of stations)out.shaking.push([id,f.id,...f.geometry.coordinates,f.properties.pga,f.properties.pgv]);
+    for(const f of stations)out.shaking.push([id,f.id,...f.geometry.coordinates,...["pga","pgv"].map(k=>Number.parseFloat(f.properties[k])||null)]);
   }
 }
 async function after() {
   const path = join(root, "shigefuji.zip");
   const zip = await readFirst(["https://ndownloader.figshare.com/files/36721743","https://figshare.com/ndownloader/files/36721743","https://api.figshare.com/v2/file/download/36721743","https://figshare.com/ndownloader/articles/19809052/versions/2"],1000000);
+  if(zip.length!==31869369)throw Error("Invalid archive size");
   await writeFile(path,zip);
   note("Shigefuji archive bytes " + zip.length + " " + zip.subarray(0,8).toString("hex"));
   const read = (...args)=>execFileSync("unzip",args,{maxBuffer:4*1024*1024});
@@ -82,6 +93,7 @@ async function catalogue() {
 }
 try {
   await Promise.all([after,main,catalogue,intensity,archiveInfo].map(fn=>fn().catch(err=>note(fn.name+" "+err.message.slice(0,180)))));
+  out.traces.sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1]));
   note("Station records " + out.traces.length);
   await writeFile(process.argv[2] || "data/gorkha.json", JSON.stringify(out));
 } finally { await rm(root,{recursive:true,force:true}); }
