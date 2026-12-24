@@ -72,7 +72,7 @@
     en: {
       "nav.home": "Home",
       "nav.map": "Live Map",
-      "nav.insights": "Insights",
+      "nav.insights": "Insights", "nav.lab": "Lab", "nav.research": "Research Lab",
       "nav.prep": "Preparedness",
       "nav.plan": "Family Plan",
       "nav.felt": "Did You Feel It?",
@@ -156,7 +156,7 @@
     ne: {
       "nav.home": "गृहपृष्ठ",
       "nav.map": "प्रत्यक्ष नक्सा",
-      "nav.insights": "तथ्याङ्क",
+      "nav.insights": "तथ्याङ्क", "nav.lab": "ल्याब", "nav.research": "अनुसन्धान ल्याब",
       "nav.prep": "पूर्वतयारी",
       "nav.plan": "पारिवारिक योजना",
       "nav.felt": "महसुस गर्नुभयो?",
@@ -484,6 +484,7 @@
           link("index.html", "nav.home", "home") +
           link("map.html", "nav.map", "map") +
           link("insights.html", "nav.insights", "insights") +
+          link("lab.html", "nav.lab", "lab") +
           dropdown() +
           link("alerts.html", "nav.alerts", "alerts") +
           link("about.html", "nav.about", "about") +
@@ -524,6 +525,7 @@
             '<h3 data-i18n="foot.explore"></h3>' +
             '<a href="map.html" data-i18n="nav.map"></a>' +
             '<a href="insights.html" data-i18n="nav.insights"></a>' +
+            '<a href="lab.html" data-i18n="nav.research"></a>' +
             '<a href="history.html" data-i18n="nav.history"></a>' +
             '<a href="glossary.html" data-i18n="nav.glossary"></a>' +
             '<a href="alerts.html" data-i18n="nav.alerts"></a>' +
@@ -654,6 +656,7 @@
         row("index.html", "nav.home", "home") +
         row("map.html", "nav.map", "map") +
         row("insights.html", "nav.insights", "insights") +
+        row("lab.html", "nav.research", "lab") +
         '<button type="button" class="m-acc' + (subOn ? " active" : "") + '" id="mAcc" aria-expanded="' + (subOn ? "true" : "false") + '" aria-controls="mSub">' +
           '<span data-i18n="nav.safety"></span>' +
           '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' +

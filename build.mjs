@@ -158,7 +158,7 @@ function coreEn(src) {
 }
 
 const NAV = [
-  ["index.html", "nav.home"], ["map.html", "nav.map"], ["insights.html", "nav.insights"],
+  ["index.html", "nav.home"], ["map.html", "nav.map"], ["insights.html", "nav.insights"], ["lab.html", "nav.research"],
   ["preparedness.html", "nav.prep"], ["plan.html", "nav.plan"], ["felt.html", "nav.felt"],
   ["building.html", "nav.building"], ["district.html", "nav.district"],
   ["aftermath.html", "nav.after"], ["facts.html", "nav.facts"], ["faq.html", "nav.faq"],
@@ -255,8 +255,3 @@ for (const file of await walk(DIST)) {
 console.log(`Minified ${css} CSS + ${js} JS files into dist/`);
 console.log(`Asset bytes: ${kb(before)} -> ${kb(after)} (then gzip/brotli at serve time).`);
 console.log("Deploy the dist/ folder.");
-
-if (process.env.VERCEL_ENV === "preview") {
-  execFileSync(process.execPath, ["scripts/gorkha.mjs","dist/data/gorkha.json"],{stdio:"inherit"});
-  await writeFile("dist/gorkha.html", '<a href="data/gorkha.json">Gorkha observation archive</a>');
-}

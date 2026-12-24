@@ -1225,3 +1225,9 @@ html.light #stationKey b { color:#03687e; }
   .sensor { scale:.8; }
   .map-layout #map { height:40svh; }
 }
+
+/* Reserve space for Lab between the drawer and full desktop widths. */
+@media(min-width:941px) and (max-width:1080px) {
+  .nav .nav-links > a,.nav .dropdown-toggle { padding-inline:.32rem; font-size:.87rem; }
+  .nav .nav-links { white-space:nowrap; }
+}
