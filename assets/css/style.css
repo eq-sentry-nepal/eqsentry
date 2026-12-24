@@ -1192,3 +1192,36 @@ html.reduce-motion .drill-shake { animation:none; }
     .brand { font-size:.94rem; gap:.35rem; }
   }
 }
+
+/* Live map — event summary and Nepal station inventory */
+.map-layout [hidden] { display:none !important; }
+.map-controls #segSource { display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); }
+.map-controls #segSource button:first-child { grid-column:span 2; }
+.map-controls #segSource button { padding-inline:3px; }
+#mostRecent { display:grid;grid-template-columns:auto 1fr auto;gap:3px 12px;width:100%;align-items:center;text-align:left;padding:12px;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;cursor:pointer;font:inherit;color:var(--ink); }
+#mostRecent:hover { border-color:var(--accent); }
+#mostRecent strong { grid-row:1/4;font:700 1.32rem var(--mono);letter-spacing:-.06em;background:var(--mag);color:#0a0c10;border-radius:9px;padding:10px 7px; }
+#mostRecent small { grid-column:2;color:var(--ink-soft);font-size:.74rem; }
+#mostRecent b { grid-column:2;font-size:.88rem;line-height:1.25;overflow-wrap:anywhere; }
+#mostRecent::after { content:"↗";grid-area:1/3/4;color:var(--accent-text); }
+#partialFeed { font-size:.82rem;color:var(--accent-text);margin-top:8px; }
+#stationPanel { margin-top:12px;font-size:.78rem;line-height:1.55;color:var(--ink-soft); }
+#stationPanel label { color:var(--ink);font-weight:650;font-size:.88rem; }
+#stationPanel a { color:var(--ink);text-decoration:underline; }
+#stationPicker,.country-fit { font:600 .81rem var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:8px;padding:9px;cursor:pointer; }
+#stationPicker { width:100%;margin:6px 0; }
+#stationKey b { color:#6bdff3; }
+html.light #stationKey b { color:#03687e; }
+.sensor { filter:drop-shadow(0 1px 2px #031022); }
+.sensor::before,.sensor::after { position:absolute;content:"";inset:2px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#052433; }
+.sensor::after { inset:4px;background:#74e7ff; }
+.sensor.unconfirmed::before { background:#b2d9ee;inset:3px; }
+.sensor.unconfirmed::after { background:#112835;inset:6px 6px 5px; }
+.sensor:hover { filter:drop-shadow(0 0 4px #6bdff3); }
+.leaflet-countryMask-pane,.leaflet-events-pane { pointer-events:none; }
+#map .leaflet-events-pane .leaflet-interactive { pointer-events:auto; }
+#map .wave-hud { top:auto;bottom:25px;max-width:calc(100% - 12px);flex-wrap:wrap;justify-content:center; }
+@media(max-width:600px){
+  .sensor { scale:.8; }
+  .map-layout #map { height:40svh; }
+}
