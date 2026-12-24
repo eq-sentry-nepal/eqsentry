@@ -255,3 +255,8 @@ for (const file of await walk(DIST)) {
 console.log(`Minified ${css} CSS + ${js} JS files into dist/`);
 console.log(`Asset bytes: ${kb(before)} -> ${kb(after)} (then gzip/brotli at serve time).`);
 console.log("Deploy the dist/ folder.");
+
+if (process.env.VERCEL_ENV === "preview") {
+  execFileSync(process.execPath,["scripts/nepal-replays.mjs","dist/data/nepal-review.json"]);
+  await writeFile("dist/observations.html",'<a href="data/nepal-review.json">Nepal study data</a>');
+}
