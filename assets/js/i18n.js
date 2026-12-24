@@ -75,6 +75,12 @@
       "nav.glossary": "Glossary",
       "nav.history": "1934 & 2015",
       "nav.search": "Search",
+      "es.all": "All numbers",
+      "nav.contents": "On this page",
+      "banner.offline": "Feeds unavailable · Check your connection or try again later.",
+      "banner.quiet": "No M2.5+ events in the last 7 days in the available feeds.",
+      "nav.top": "Back to top",
+
       "nav.status": "Site Status",
       "rel.t": "Keep going",
       "nd.prep": "Make a plan and a go-bag",
@@ -153,6 +159,12 @@
       "nav.glossary": "शब्दावली",
       "nav.history": "१९३४ र २०१५",
       "nav.search": "खोज",
+      "es.all": "सबै नम्बर",
+      "nav.contents": "यस पृष्ठमा",
+      "banner.offline": "तथ्याङ्क प्राप्त भएन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+      "banner.quiet": "उपलब्ध स्रोतमा पछिल्ला ७ दिनमा M२.५ वा सोभन्दा ठूला भूकम्प भेटिएनन्।",
+      "nav.top": "माथि जानुहोस्",
+
       "nav.status": "साइट स्थिति",
       "rel.t": "अगाडि बढ्नुहोस्",
       "nd.prep": "योजना र आपत्कालीन झोला बनाउनुहोस्",
@@ -389,7 +401,7 @@
   }
 
   /* ---------- Header / Footer markup ---------- */
-  var VERSION = "2.6.0";   // shown in the footer — keep in sync with package.json (smoke test enforces)
+  var VERSION = "2.7.0";   // shown in the footer — keep in sync with package.json (smoke test enforces)
   var LOGO = '<svg class="logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
     '<circle cx="20" cy="20" r="18" stroke="#FF4D2E" stroke-width="2.5"/>' +
     '<path d="M5 21h6l3-9 5 16 4-12 2.5 5H35" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
@@ -441,25 +453,14 @@
         '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
         '<div class="dropdown-menu">' + items + '</div></div>';
     }
-    var ENUMS = [["100","es.police"],["101","es.fire"],["102","es.amb"],["103","es.traffic"],["104","es.childsearch"],["1098","es.childline"],["1113","es.policehq"],["1114","es.apf"],["1115","es.health"],["1130","es.redcross"],["1149","es.disaster"]];
-    // The marquee needs two copies of the list to loop seamlessly, but the
-    // second copy is purely decorative. Without aria-hidden a screen reader
-    // announces all 11 emergency numbers twice; without tabindex="-1" a
-    // keyboard user has to Tab through 22 links to get past the header.
-    // Both are needed together — aria-hidden on a focusable element is its own
-    // bug (reachable by Tab, invisible to AT).
-    function esSeq(clone) {
-      var deco = clone ? ' aria-hidden="true" tabindex="-1"' : '';
-      return ENUMS.map(function (e) {
-        return '<a href="tel:' + e[0] + '"' + deco + '><b data-dg="' + e[0] + '">' + e[0] + '</b> <span data-i18n="' + e[1] + '"></span></a>';
-      }).join("");
-    }
-    var seq = esSeq(false);
+    var quickCalls = [["100","es.police"],["101","es.fire"],["102","es.amb"]].map(function (e) {
+      return '<a href="tel:' + e[0] + '"><b data-dg="' + e[0] + '">' + e[0] + '</b> <span data-i18n="' + e[1] + '"></span></a>';
+    }).join("");
     return '' +
-      '<div class="emergency-strip">' +
-        '<span class="es-label" data-i18n="es.label"></span>' +
-        '<div class="es-marquee"><div class="es-track">' + seq + esSeq(true) + '</div></div>' +
-      '</div>' +
+      '<div class="emergency-strip"><div class="container emergency-links">' +
+        '<span class="emergency-label" data-i18n="es.label"></span>' + quickCalls +
+        '<a class="all-lines" href="resources.html"><span data-i18n="es.all"></span> ↗</a>' +
+      '</div></div>' +
       '<div class="container nav">' +
         '<a class="brand" href="index.html">' + LOGO +
           '<span class="brand-text"><span class="brand-full">EQ&nbsp;Sentry</span><span class="brand-short" aria-hidden="true">ESN</span></span>' +
@@ -473,6 +474,8 @@
           link("about.html", "nav.about", "about") +
         '</nav>' +
         '<div class="nav-tools">' +
+          '<a class="lang-toggle site-search" href="search.html" data-i18n-aria="nav.search" data-i18n-title="nav.search">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></a>' +
           '<button class="lang-toggle" id="themeToggle" type="button" aria-label="Toggle day or night theme" data-i18n-aria="ui.theme.aria" title="Day / night" data-i18n-title="ui.theme.t">' +
             '<svg class="ic-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></svg>' +
             '<svg class="ic-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8z"/></svg>' +
@@ -484,7 +487,7 @@
             '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>' +
             '<span></span>' +
           '</button>' +
-          '<button class="nav-toggle" id="navToggle" type="button" aria-label="Menu" data-i18n-aria="ui.menu.aria" aria-expanded="false" aria-controls="navLinks">' +
+          '<button class="nav-toggle" id="navToggle" type="button" aria-label="Menu" data-i18n-aria="ui.menu.aria" aria-expanded="false" aria-controls="mDrawer">' +
             '<svg class="ic-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>' +
             '<svg class="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
           '</button>' +
@@ -626,12 +629,13 @@
       ["resources.html", "nav.resources", "resources"]
     ];
     var subOn = kids.some(function (k) { return k[2] === active; });
-    return '<div class="m-drawer" id="mDrawer" role="dialog" aria-modal="true">' +
+    return '<div class="m-drawer" id="mDrawer" role="dialog" aria-modal="true" data-i18n-aria="ui.nav.aria">' +
       '<div class="m-head">' +
         '<span class="m-title">' + LOGO + '<span>EQ&nbsp;Sentry</span></span>' +
         '<button type="button" class="m-close" id="mClose" aria-label="Close" data-i18n-aria="ui.close">✕</button>' +
       '</div>' +
       '<nav class="m-nav" aria-label="Primary" data-i18n-aria="ui.nav.aria">' +
+        row("search.html", "nav.search", "search") +
         row("index.html", "nav.home", "home") +
         row("map.html", "nav.map", "map") +
         row("insights.html", "nav.insights", "insights") +
@@ -753,8 +757,12 @@
       sk.className = "skip-link"; sk.href = "#main"; sk.setAttribute("data-i18n", "a11y.skip"); sk.textContent = "Skip to content";
       document.body.insertBefore(sk, document.body.firstChild);
     }
-    var mainEl = document.querySelector("section");
-    if (mainEl && !mainEl.id) { mainEl.id = "main"; mainEl.setAttribute("tabindex", "-1"); }
+    var mainEl = document.querySelector("main, .map-layout, section");
+    if (mainEl) {
+      if (!mainEl.id) mainEl.id = "main";
+      mainEl.setAttribute("tabindex", "-1");
+      document.querySelector(".skip-link").href = "#" + mainEl.id;
+    }
     // The skip link needs a real landmark to land in, and Lighthouse flags the
     // page as having no main landmark without it. A <main> element would be
     // better, but that means restructuring 24 pages; role="main" is equivalent
@@ -776,7 +784,7 @@
     // Back-to-top button (appears on scroll)
     if (!document.querySelector(".to-top")) {
       var bt = document.createElement("button");
-      bt.className = "to-top"; bt.type = "button"; bt.setAttribute("aria-label", "Back to top");
+      bt.className = "to-top"; bt.type = "button"; bt.setAttribute("data-i18n-aria", "nav.top");
       bt.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
       document.body.appendChild(bt);
       bt.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
@@ -784,6 +792,27 @@
     }
 
     apply(getLang());
+    // Use translated headings as destinations. Preserve any existing deep links.
+    var intro = document.querySelector(".page-hero .container");
+    var headings = Array.from(document.querySelectorAll("section:not(.page-hero) h2[data-i18n]"))
+      .filter(function (el) { return !el.closest("[hidden], .hidden, .cta-band") && el.getClientRects().length; });
+    if (intro && headings.length >= 3) {
+      var jump = document.createElement("details");
+      jump.className = "page-jump";
+      jump.innerHTML = '<summary data-i18n="nav.contents"></summary><div></div>';
+      jump.querySelector("summary").textContent = t("nav.contents");
+      headings.forEach(function (el, i) {
+        if (!el.id) el.id = "part-" + (i + 1);
+        el.tabIndex = -1;
+        var a = document.createElement("a");
+        a.setAttribute("data-i18n", el.getAttribute("data-i18n"));
+        a.textContent = el.textContent;
+        a.href = "#" + el.id;
+        a.addEventListener("click", function () { jump.open = false; });
+        jump.lastChild.appendChild(a);
+      });
+      intro.appendChild(jump);
+    }
     initMotion();
     // Shared live-data engine (live banner + [data-eq] elements on every page).
     // The home page loads it explicitly; elsewhere, inject it once.

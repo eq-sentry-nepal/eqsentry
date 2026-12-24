@@ -1,58 +1,83 @@
-/* EQ Sentry — alert registration form. Extracted from alerts.html so the CSP
-   can forbid inline scripts. Honest outcomes: with a backend (window.EQ_API)
-   the user gets the double-opt-in "check your phone/email" message; without
-   one, we say clearly that the sign-up is saved on this device only.
-   Requires i18n.js (window.EQ) and config.js. */
+/* Store only non-contact preferences on installations without a delivery service. */
 (function () {
   "use strict";
   var form = document.getElementById("alertForm");
   if (!form) return;
-  form.addEventListener("submit", function (e) {
+  var fields = form.elements;
+  var submit = form.querySelector("button[type=submit]");
+  var key = "eqsentry_alert_preferences";
+  var errBox = document.getElementById("formError");
+  var okBox = document.getElementById("formSuccess");
+  function message(el, id) {
+    el.setAttribute("data-i18n", id);
+    el.textContent = window.EQ.t(id);
+  }
+  function error(id) {
+    message(document.getElementById("formErrorMsg"), id);
+    errBox.style.display = "flex";
+    okBox.classList.remove("show");
+  }
+  function finish(id) {
+    message(okBox, id);
+    okBox.classList.add("show");
+    okBox.scrollIntoView({ block: "center" });
+  }
+  if (!window.EQ_API) {
+    ["name", "mobile", "email", "consent"].forEach(function (name) {
+      var field = fields.namedItem(name);
+      field.disabled = true;
+      field.closest(".form-grid, .field").classList.add("hidden");
+    });
+    fields.mobile.closest(".form-grid").classList.add("hidden");
+    message(document.querySelector('[data-i18n="al.form.t"]'), "al.device");
+    message(submit, "al.save");
+    var note = document.createElement("p");
+    message(note, "al.offline");
+    form.prepend(note);
+    try {
+      var saved = JSON.parse(localStorage.getItem(key));
+      if (saved) {
+        fields.district.value = saved.district || "";
+        fields.lang.value = saved.lang;
+        fields.threshold.value = saved.threshold;
+      }
+    } catch (_) {}
+  }
+  form.addEventListener("input", function () {
+    okBox.classList.remove("show");
+    errBox.style.display = "none";
+  });
+  form.addEventListener("submit", async function (e) {
     e.preventDefault();
-    var T = window.EQ.t;
-    var name = form.name.value.trim();
-    var mobile = form.mobile.value.trim();
-    var email = form.email.value.trim();
-    var district = form.district.value.trim();
-    var err = "";
-    if (!name) err = T("al.err.name");
-    else if (!mobile && !email) err = T("al.err.contact");
-    else if (!district) err = T("al.err.district");
-    else if (!form.consent.checked) err = T("al.err.consent");
-
-    var errBox = document.getElementById("formError");
-    var okBox = document.getElementById("formSuccess");
-    if (err) {
-      document.getElementById("formErrorMsg").textContent = err;
-      errBox.style.display = "flex";
-      okBox.classList.remove("show");
-      return;
-    }
     errBox.style.display = "none";
     var entry = {
-      name: name, mobile: mobile, email: email, district: district,
-      lang: form.lang.value, threshold: form.threshold.value, consent: true, at: new Date().toISOString()
+      district: fields.district.value.trim(), lang: fields.lang.value,
+      threshold: fields.threshold.value, at: new Date().toISOString()
     };
-    function storeLocal() {
-      try {
-        var list = JSON.parse(localStorage.getItem("eqsentry_alert_signups") || "[]");
-        list.push(entry);
-        localStorage.setItem("eqsentry_alert_signups", JSON.stringify(list));
-      } catch (e2) {}
+    if (!entry.district) return error("al.err.district");
+    if (!window.EQ_API) {
+      try { localStorage.setItem(key, JSON.stringify(entry)); }
+      catch (_) { return error("al.storage"); }
+      return finish("al.localonly");
     }
-    function finish(key) {
-      okBox.textContent = window.EQ.t(key);
-      okBox.classList.add("show");
-      form.reset();
-      okBox.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    if (window.EQ_API) {
-      fetch(String(window.EQ_API).replace(/\/+$/, "") + "/api/subscribe", {
+    entry.name = fields.namedItem("name").value.trim();
+    entry.mobile = fields.mobile.value.trim();
+    entry.email = fields.email.value.trim();
+    entry.consent = fields.consent.checked;
+    if (!entry.name) return error("al.err.name");
+    if ((!entry.mobile && !entry.email) || !fields.email.validity.valid) return error("al.err.contact");
+    if (!entry.consent) return error("al.err.consent");
+    submit.disabled = true;
+    try {
+      var r = await fetch(String(window.EQ_API).replace(/\/+$/, "") + "/api/subscribe", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry)
-      }).then(function (r) { if (!r.ok) throw new Error("api"); return r.json(); })
-        .then(function () { finish("al.pending"); })
-        .catch(function () { storeLocal(); finish("al.localonly"); });
-    } else { storeLocal(); finish("al.localonly"); }
+      });
+      if (!r.ok) throw new Error("Registration failed");
+      await r.json();
+      finish("al.pending");
+      form.reset();
+    } catch (_) { error("al.failed"); }
+    finally { submit.disabled = false; }
   });
 })();
 

@@ -12,10 +12,10 @@
     world: { minLat: -90, maxLat: 90, minLon: -180, maxLon: 180, center: [20, 30], zoom: 2 }
   };
 
-  var state = { source: "catalog", period: "week", mag: "2.5", region: "nepal", heat: false, plates: true, dateFrom: null, dateTo: null, fmag: 0 };
+  var state = { source: "live", period: "week", mag: "2.5", region: "nepal", heat: false, plates: true, dateFrom: null, dateTo: null, fmag: 0 };
   var map, markerLayer, nepalRect, current = [];
   var pendingFocus = null;              // quake id from a #eq= deep link (home feed)
-  var focusWidened = false;             // did we already retry that deep link on the 30-day feed?
+  var requestId = 0, phase = "loading";
   var markersById = {};
   var cache = {}; // local files
   var heatLayer = null, platesLayer = null;
@@ -97,8 +97,7 @@
   var DEFAULTS = { source: "catalog", period: "week", mag: "2.5", region: "nepal", fmag: "0" };
   function dateStr(ms) { return new Date(ms).toISOString().slice(0, 10); }
   function stateToHash() {
-    var p = [];
-    if (state.source !== DEFAULTS.source) p.push("src=" + state.source);
+    var p = ["src=" + state.source];
     if (state.region !== DEFAULTS.region) p.push("region=" + state.region);
     if (state.period !== DEFAULTS.period) p.push("period=" + state.period);
     if (String(state.mag) !== DEFAULTS.mag) p.push("mag=" + state.mag);
@@ -113,13 +112,15 @@
   function hashToState() {
     var h = location.hash.replace(/^#/, "");
     if (!h) return;
-    var q = {};
+    var q = Object.create(null);
     h.split("&").forEach(function (kv) {
-      var i = kv.indexOf("="); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+      var i = kv.indexOf("="); if (i > 0) { try { q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (_) {} }
     });
+    // Prior links omitted src when sharing catalogue filters.
+    if (!q.src && (q.from || q.to || q.fmag || q.region || q.heat || q.plates)) state.source = "catalog";
     if (/^(live|emsc|catalog|notable)$/.test(q.src || "")) state.source = q.src;
     if (/^(nepal|south|world)$/.test(q.region || "")) state.region = q.region;
-    if (/^(day|week)$/.test(q.period || "")) state.period = q.period;
+    if (/^(day|week|month)$/.test(q.period || "")) state.period = q.period;
     if (/^(2\.5|4\.5)$/.test(q.mag || "")) state.mag = q.mag;
     if (/^(5|6|7)$/.test(q.fmag || "")) state.fmag = q.fmag;
     var from = q.from ? Date.parse(q.from + "T00:00:00Z") : NaN;
@@ -128,12 +129,16 @@
     if (!isNaN(to)) state.dateTo = to;
     if (q.heat === "1") state.heat = true;
     if (q.plates === "0") state.plates = false;
-    if (q.eq) pendingFocus = q.eq;
+    if (q.eq) {
+      pendingFocus = q.eq;
+      if (!q.period) state.period = "month";
+    }
   }
   function syncSeg(id, value) {
     var seg = document.getElementById(id); if (!seg) return;
     seg.querySelectorAll("button").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-value") === String(value));
+      b.setAttribute("aria-pressed", String(b.classList.contains("active")));
     });
   }
   function syncControlsToState() {
@@ -222,6 +227,9 @@
   }
 
   function render(list) {
+    phase = "ready";
+    updateSourceBadge();
+    stateToHash();
     current = list;
     markerLayer.clearLayers();
     if (clusterLayer) clusterLayer.clearLayers();
@@ -235,7 +243,9 @@
 
     if (!list.length) {
       box.innerHTML = '<div style="padding:26px 18px;color:var(--ink-faint)">' + T("map.empty") + "</div>";
-      setStatus("0 " + T("map.quakes"), false);
+      buildHeat([]);
+      if (pendingFocus) { pendingFocus = null; toast(T("map.eqgone")); }
+      setStatus(dg(0) + " " + T("map.quakes"), false);
       return;
     }
 
@@ -260,7 +270,8 @@
         : (T("map.depth") + " " + dg((e.depth != null ? e.depth.toFixed(0) : "?") + " km") + " · " + window.EQ.fmtAgo(e.time));
       var place = esc(e.notable ? (window.EQ.getLang() === "ne" ? e.name_ne : e.name_en) : PL(e.place || "—"));
 
-      var item = document.createElement("div");
+      var item = document.createElement("button");
+      item.type = "button";
       item.className = "quake-item";
       item.innerHTML = '<div class="mag-badge" style="background:' + color + '">' +
         dg(e.mag != null ? e.mag.toFixed(1) : "?") + '</div><div class="quake-meta"><div class="place">' +
@@ -287,13 +298,6 @@
       var fm = markersById[fid];
       pendingFocus = null;                 // one attempt only — never hijack a later re-render
       if (!fm) {
-        // Not in the 7-day live feed? The home feed spans 30 days — widen once.
-        if (!focusWidened && (state.source === "live" || state.source === "emsc")) {
-          focusWidened = true;
-          pendingFocus = fid;
-          widenForFocus();
-          return;                          // the retry render will do the focusing
-        }
         try { toast(T("map.eqgone")); } catch (e) {}
       }
       if (fm) {
@@ -301,6 +305,7 @@
       map.setView(fll, Math.max(map.getZoom() || 0, 9), { animate: true });
       setTimeout(function () {
         var show = function () {
+          if (markersById[fid] !== fm) return;
           fm.openPopup();
           if (fm._eq) playWave(fm._eq.lat, fm._eq.lon, fm._eq.mag);   // same HUD as a direct marker tap
         };
@@ -351,41 +356,63 @@
     }).filter(function (e) { return e.lat != null && e.lon != null && !isNaN(e.time) && inRegion(e.lon, e.lat); })
       .sort(function (a, b) { return b.time - a.time; });
   }
-  // wide=true widens the window to 30 days, to match the home feed (2.5_month)
-  // when resolving a deep-linked quake that has aged out of the 7-day view.
-  function sourceFeed(wide) {
+  // Month also covers deep links from the regional feed.
+  function sourceFeed() {
     if (state.source === "emsc") {
-      var R = REGIONS[state.region], days = wide ? 30 : (state.period === "day" ? 1 : 7);
+      var R = REGIONS[state.region], days = state.period === "month" ? 30 : (state.period === "day" ? 1 : 7);
       var start = new Date(Date.now() - days * 86400000).toISOString().slice(0, 19);
       var params = "format=json&orderby=time&limit=900&minmagnitude=" + state.mag + "&starttime=" + start
         + (state.region === "world" ? "" : "&minlatitude=" + R.minLat + "&maxlatitude=" + R.maxLat + "&minlongitude=" + R.minLon + "&maxlongitude=" + R.maxLon);
       var url = window.EQ_EMSC_URL ? window.EQ_EMSC_URL(params) : "https://www.seismicportal.eu/fdsnws/event/1/query?" + params;
       return { url: url, parse: parseEMSC };
     }
-    return { url: window.EQ_FEED_URL(state.mag + "_" + (wide ? "month" : state.period)), parse: parseUSGS };
+    return { url: window.EQ_FEED_URL(state.mag + "_" + state.period), parse: parseUSGS };
   }
 
-  // A deep-linked quake missing from the 7-day feed isn't necessarily gone — the
-  // home feed spans 30 days. Retry once on the wider feed before giving up.
-  function widenForFocus() {
-    var f = sourceFeed(true);
-    fetch(f.url).then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
-      .then(function (data) { flyAndRender(f.parse(data)); })
-      .catch(function () { pendingFocus = null; try { toast(T("map.eqgone")); } catch (e) {} });
+  function isLive() { return state.source === "live" || state.source === "emsc"; }
+  function updateSourceBadge() {
+    var badge = document.getElementById("sourceBadge");
+    if (!badge) return;
+    badge.classList.toggle("live", isLive() && phase === "ready");
+    badge.textContent = phase === "error" ? T("map.unavailable") :
+      phase === "loading" ? T("map.loading") : T(isLive() ? "map.live" : "src." + state.source);
   }
-
+  function fetchEvents() {
+    var f = sourceFeed();
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 15000);
+    return fetch(f.url, { signal: controller.signal }).then(function (r) {
+      if (!r.ok) throw new Error("http");
+      return r.status === 204 ? { features: [] } : r.json();
+    }).then(function (data) {
+      if (!Array.isArray(data.features)) throw new Error("Invalid feed");
+      return f.parse(data);
+    }).finally(function () { clearTimeout(timer); });
+  }
+  function clearResults() {
+    if (currentWaveStop) currentWaveStop();
+    current = [];
+    markersById = {};
+    markerLayer.clearLayers();
+    if (clusterLayer) clusterLayer.clearLayers();
+    buildHeat([]);
+    document.getElementById("quakeList").replaceChildren();
+  }
   function load() {
     if (!map) return;
+    var id = ++requestId;
+    function failed() { if (id === requestId) fail(); }
+    clearResults();
+    phase = "loading";
+    updateSourceBadge();
+    stateToHash();
     drawRegionOutline();
     setStatus(T("map.loading"), true);
-
-    if (state.source === "live" || state.source === "emsc") {
-      var f = sourceFeed();
-      fetch(f.url).then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
-        .then(function (data) { flyAndRender(f.parse(data)); }).catch(fail);
-
+    if (isLive()) {
+      fetchEvents().then(function (list) { if (id === requestId) flyAndRender(list); }).catch(failed);
     } else if (state.source === "catalog") {
       getData("catalog", "data/nepal_earthquakes.geojson").then(function (fc) {
+        if (id !== requestId) return;
         var list = fc.features.filter(function (f) {
           var c = f.geometry.coordinates; return inRegion(c[0], c[1]);
         }).map(function (f) {
@@ -393,10 +420,11 @@
           return { id: f.id || p.id, lat: c[1], lon: c[0], depth: c[2], mag: p.mag, place: p.place, time: p.time, url: p.url };
         }).sort(function (a, b) { return b.time - a.time; });
         flyAndRender(applyFilters(list));
-      }).catch(fail);
+      }).catch(failed);
 
     } else { // notable
       getData("notable", "data/notable_earthquakes.geojson").then(function (fc) {
+        if (id !== requestId) return;
         var list = fc.features.map(function (f) {
           var c = f.geometry.coordinates, p = f.properties;
           return { lat: c[1], lon: c[0], mag: p.mag, notable: true, year: p.year, deaths: p.deaths, url: p.usgs_url,
@@ -404,7 +432,7 @@
         }).sort(function (a, b) { return b.year - a.year; });
         map.flyTo(REGIONS.nepal.center, REGIONS.nepal.zoom, { duration: .6 });
         render(list);
-      }).catch(fail);
+      }).catch(failed);
     }
   }
 
@@ -414,9 +442,16 @@
     render(list);
   }
   function fail() {
-    setStatus('<span style="color:#EF4444">' + T("map.error") + "</span>", false);
-    document.getElementById("quakeList").innerHTML =
-      '<div style="padding:26px 18px;color:#EF4444">' + T("map.error") + "</div>";
+    clearResults();
+    phase = "error";
+    updateSourceBadge();
+    setStatus(T("map.error"), false);
+    var retry = document.createElement("button");
+    retry.className = "btn btn-outline";
+    retry.type = "button";
+    retry.textContent = T("map.retry");
+    retry.addEventListener("click", load);
+    document.getElementById("quakeList").appendChild(retry);
   }
 
   /* ---------- Live auto-refresh + new-quake toast ---------- */
@@ -428,14 +463,15 @@
     clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove("show"); }, 6500);
   }
   function autoRefreshLive() {
-    if (state.source !== "live" && state.source !== "emsc") return;
-    var f = sourceFeed();
-    fetch(f.url).then(function (r) { return r.json(); }).then(function (data) {
-      var list = f.parse(data);
+    if (!isLive() || document.hidden || phase === "loading") return;
+    if (phase === "error") { load(); return; }
+    var id = ++requestId;
+    fetchEvents().then(function (list) {
+      if (id !== requestId) return;
       var fresh = list.filter(function (e) { return e.id && !seenLive[e.id]; });
       render(list);
       if (fresh.length) { if (sndOn()) chirp(); var n = fresh[0]; toast("<b>" + T("map.new") + ":</b> " + dg("M" + (n.mag != null ? n.mag.toFixed(1) : "?")) + " — " + esc(PL(n.place))); }
-    }).catch(function () {});
+    }).catch(function () { if (id === requestId) fail(); });
   }
   function manageAutoRefresh() {
     if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
@@ -562,7 +598,7 @@
   }
   function buildHeat(list) {
     if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
-    if (!state.heat || typeof L.heatLayer !== "function") return;
+    if (!list.length || !state.heat || typeof L.heatLayer !== "function") return;
     var pts = list.map(function (e) { return [e.lat, e.lon, heatIntensity(e.mag)]; });
     heatLayer = L.heatLayer(pts, {
       radius: 24, blur: 18, minOpacity: 0.25, max: 1.0,
@@ -653,6 +689,8 @@
       : state.source === "notable" ? T("map.notablenote")
       : state.source === "emsc" ? T("map.emscnote")
       : T("map.livenote");
+    updateSourceBadge();
+    document.getElementById("sndToggle").classList.toggle("hidden", !isLive());
     manageAutoRefresh();
   }
 
@@ -663,7 +701,9 @@
       b.addEventListener("click", function () {
         seg.querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
         b.classList.add("active");
+        pendingFocus = null;
         state[key] = b.getAttribute("data-value");
+        syncSeg(id, state[key]);
         if (after) after();
         load();
       });
@@ -686,7 +726,15 @@
   }
 
   function init() {
-    if (typeof L === "undefined") return;
+    if (typeof L === "undefined") {
+      setStatus(T("map.error"), false);
+      var reload = document.createElement("button");
+      reload.className = "btn btn-outline";
+      reload.textContent = T("map.retry");
+      reload.addEventListener("click", function () { location.reload(); });
+      document.getElementById("map").appendChild(reload);
+      return;
+    }
     hashToState();                       // restore filters from a shared link
     initMap();
     ensurePlates();
@@ -722,11 +770,16 @@
     } else if (fu) fu.style.display = "none";
     setControls();
     load();
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) autoRefreshLive();
+    });
     document.addEventListener("eq:langchange", function () {
       setControls();
       updateSnd();
       refreshPlates();
-      if (current.length) render(current.slice());
+      if (phase === "ready") render(current.slice());
+      else if (phase === "error") fail();
+      else setStatus(T("map.loading"), true);
     });
     // refresh the source note once the catalogue arrives ({count|…} tokens resolve)
     var sndBtn = document.getElementById("sndToggle");

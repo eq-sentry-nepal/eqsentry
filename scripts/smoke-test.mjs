@@ -207,6 +207,56 @@ try {
   if (dlCount && Number(dlCount) !== n) fail(`data: data-layers.js embeds count ${dlCount} ≠ catalogue ${n} — rerun scripts/update-catalog.mjs`);
 } catch (e) { fail("data check error: " + e.message); }
 
+/* Live data semantics, offline mode and map deep links. Run against source
+   and built JavaScript, with no public API traffic or wall-clock timers. */
+import { runInNewContext } from "node:vm";
+import assert from "node:assert/strict";
+try {
+  const field = { getAttribute: () => "week.count" };
+  const events = {};
+  const window = {
+    EQ_FEED_URL: () => "usgs", EQ_EMSC_URL: () => "emsc",
+    addEventListener() {}
+  };
+  const document = {
+    readyState: "loading", getElementById: () => null,
+    querySelectorAll: () => [field],
+    addEventListener: (name, fn) => { events[name] = fn; }
+  };
+  const feeds = {};
+  const fetch = async url => feeds[url];
+  const feed = features => ({ ok: true, json: async () => ({ features }) });
+  runInNewContext(read("assets/js/engine.js"), {
+    window, document, fetch, AbortController, setTimeout, clearTimeout, setInterval() {}
+  });
+  events.DOMContentLoaded();
+  const engine = window.EQEngine;
+  await engine.refresh();
+  assert.equal(engine.get().live, false);
+  assert.equal(field.textContent, "—", "offline must not display a zero count");
+  feeds.usgs = { ok: false, status: 503 };
+  feeds.emsc = { ok: true, status: 204 };
+  await engine.refresh();
+  assert.equal(field.textContent, "0");
+  assert.equal(engine.get().sources.join(), "EMSC");
+  const quake = { id: "example", geometry: { coordinates: [85,28,10] },
+    properties: { mag: 4, place: "Test", time: Date.now() - 9 * 86400000 } };
+  feeds.usgs = feed([quake]);
+  feeds.emsc = feed([quake]);
+  await engine.refresh();
+  assert.equal(engine.get().events.length, 1);
+  assert.equal(engine.get().month.count, 1);
+  assert.equal(engine.get().week.count, 0);
+  assert.equal(engine.eventLink(engine.get().latest), "map.html#src=live&period=month&eq=example");
+  feeds.usgs = { ok: true, json: async () => ({ error: true }) };
+  feeds.emsc = { ok: false };
+  await engine.refresh();
+  window.EQ_DATA = { summary: { count: 100 } };
+  events["eq:dataready"]();
+  assert.equal(engine.get().total, 100);
+  assert.equal(engine.get().live, false, "loading history cannot restore a live feed");
+} catch (e) { fail("live feeds: " + e.message); }
+
 /* report */
 if (failures.length) {
   console.error(`✗ ${failures.length} failure(s):\n` + failures.map((f) => "  - " + f).join("\n"));
