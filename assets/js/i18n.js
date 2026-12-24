@@ -52,6 +52,21 @@
     };
   }
 
+  // Retry a transient transport failure or 5xx once within the same deadline.
+  // Respect rate limits and cancellations, including after a filter switch.
+  window.EQ_FETCH_FEED = async function (url, signal) {
+    function read() { return fetch(url, { signal: signal }); }
+    try {
+      var response = await read();
+      if (response.status < 500) return response;
+    } catch (error) {
+      if (signal.aborted || !navigator.onLine) throw error;
+    }
+    await new Promise(function (resolve) { setTimeout(resolve, 1250); });
+    if (signal.aborted) throw signal.reason;
+    return read();
+  };
+
   /* ---------- Core bilingual dictionary (nav / footer / shared) ---------- */
   var CORE = {
     en: {

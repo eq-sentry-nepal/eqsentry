@@ -15,7 +15,7 @@
   var state = { source: "live", period: "week", mag: "2.5", region: "nepal", heat: false, plates: true, dateFrom: null, dateTo: null, fmag: 0 };
   var map, markerLayer, nepalRect, current = [];
   var pendingFocus = null;              // quake id from a #eq= deep link (home feed)
-  var requestId = 0, phase = "loading";
+  var requestId = 0, phase = "loading", activeFeed = null;
   var markersById = {};
   var cache = {}; // local files
   var heatLayer = null, platesLayer = null;
@@ -94,7 +94,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
   /* ---------- Shareable URLs: filters live in the hash (#src=…&fmag=…) ---------- */
-  var DEFAULTS = { source: "catalog", period: "week", mag: "2.5", region: "nepal", fmag: "0" };
+  var DEFAULTS = { period: "week", mag: "2.5", region: "nepal", fmag: "0" };
   function dateStr(ms) { return new Date(ms).toISOString().slice(0, 10); }
   function stateToHash() {
     var p = ["src=" + state.source];
@@ -111,7 +111,7 @@
   }
   function hashToState() {
     var h = location.hash.replace(/^#/, "");
-    if (!h) return;
+    if (!h) { state.period = "month"; return; }
     var q = Object.create(null);
     h.split("&").forEach(function (kv) {
       var i = kv.indexOf("="); if (i > 0) { try { q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (_) {} }
@@ -285,6 +285,7 @@
     });
 
     var label = state.source === "notable" ? T("map.events") : T("map.quakes");
+    if (window.EQ.getLang() === "en" && list.length === 1) label = label.replace(/s$/, "");
     setStatus(dg(list.length) + " " + label +
       (maxMag > -Infinity ? " · " + T("map.largest") + " " + dg("M" + maxMag.toFixed(1)) : ""), false);
 
@@ -379,9 +380,11 @@
   }
   function fetchEvents() {
     var f = sourceFeed();
-    var controller = new AbortController();
+    if (activeFeed) activeFeed.abort();
+    var controller = activeFeed = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 15000);
-    return fetch(f.url, { signal: controller.signal }).then(function (r) {
+    var response = window.EQ_FETCH_FEED ? window.EQ_FETCH_FEED(f.url, controller.signal) : fetch(f.url, { signal: controller.signal });
+    return response.then(function (r) {
       if (!r.ok) throw new Error("http");
       return r.status === 204 ? { features: [] } : r.json();
     }).then(function (data) {
@@ -401,6 +404,7 @@
   function load() {
     if (!map) return;
     var id = ++requestId;
+    if (activeFeed) activeFeed.abort();
     function failed() { if (id === requestId) fail(); }
     clearResults();
     phase = "loading";

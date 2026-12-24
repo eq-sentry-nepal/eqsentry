@@ -257,6 +257,35 @@ try {
   assert.equal(engine.get().live, false, "loading history cannot restore a live feed");
 } catch (e) { fail("live feeds: " + e.message); }
 
+/* Monitor failures must be recorded, and retries must respect rate limits. */
+try {
+  const timers = [];
+  const store = new Map();
+  const window = { addEventListener() {} };
+  const ctx = {
+    window, document: { readyState: "loading", visibilityState: "visible", documentElement: {},
+      getElementById: () => null, addEventListener() {} },
+    navigator: { onLine: true }, location: { pathname: "/", hash: "", search: "" },
+    localStorage: { getItem: k => store.get(k), setItem: (k,v) => store.set(k,v) },
+    setInterval() {}, setTimeout(fn) { timers.push(fn); }, AbortSignal,
+    fetch: async () => ({ ok: false, status: 503 })
+  };
+  runInNewContext(read("assets/js/monitor.js"), ctx);
+  timers.shift()();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(window.EQ_MONITOR.dump().filter(e => e.type === "bgcheck").length, 3);
+  let requests = 0;
+  ctx.setTimeout = fn => fn();
+  ctx.fetch = async () => ({ status: ++requests === 1 ? 503 : 200 });
+  runInNewContext(read("assets/js/i18n.js"), ctx);
+  const signal = new AbortController().signal;
+  assert.equal((await window.EQ_FETCH_FEED("example", signal)).status, 200);
+  assert.equal(requests, 2);
+  ctx.fetch = async () => { requests++; return { status: 429 }; };
+  assert.equal((await window.EQ_FETCH_FEED("example", signal)).status, 429);
+  assert.equal(requests, 3);
+} catch (e) { fail("feed retries and monitoring: " + e.message); }
+
 /* report */
 if (failures.length) {
   console.error(`✗ ${failures.length} failure(s):\n` + failures.map((f) => "  - " + f).join("\n"));

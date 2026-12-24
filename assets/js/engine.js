@@ -37,7 +37,8 @@
   function request(url) {
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 12000);
-    return fetch(url, { signal: controller.signal }).then(function (r) {
+    var response = window.EQ_FETCH_FEED ? window.EQ_FETCH_FEED(url, controller.signal) : fetch(url, { signal: controller.signal });
+    return response.then(function (r) {
       if (!r.ok) throw new Error("Feed unavailable");
       if (r.status === 204) return { features: [] };
       return r.json();
