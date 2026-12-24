@@ -390,14 +390,25 @@
     }
     return '<div class="up-bars' + (big ? " big" : "") + '">' + out.join("") + "</div>";
   }
+  var cloudRequest = 0;
   function loadCloud() {
-    if (!document.getElementById("cmCard")) return;
+    if (!document.getElementById("cmCard") || document.hidden) return;
+    // The raw-file CDN can serve the previous sample even with no-store.
+    // Use the same URL for everybody during each one-minute polling period.
+    var suffix = "?minute=" + Math.floor(Date.now() / 60000);
+    var request = ++cloudRequest;
     Promise.all([
-      fetch(CM_BASE + "status.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-      fetch(CM_BASE + "errors.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch(CM_BASE + "status.json" + suffix, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch(CM_BASE + "errors.json" + suffix, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (rr) {
+      if (request !== cloudRequest) return;
       var hist = rr[0], elog = rr[1], note = document.getElementById("cmNote");
-      if (!hist || !hist.samples || !hist.samples.length) { if (note) note.style.display = ""; return; }
+      if (!hist || !hist.samples || !hist.samples.length) {
+        if (note) note.style.display = "";
+        document.getElementById("cmState").textContent = T("st.na");
+        document.getElementById("cmWhen").textContent = "";
+        return;
+      }
       if (note) note.style.display = "none";
       var samples = hist.samples, last = samples[samples.length - 1];
       var state = cmWorst(last), fresh = Date.now() - last.t < 40 * 60 * 1000;
@@ -420,6 +431,9 @@
       if (none) none.hidden = !!errs.length;
     });
   }
+  if (btn) btn.addEventListener("click", loadCloud);
+  document.addEventListener("visibilitychange", loadCloud);
+  document.addEventListener("eq:langchange", loadCloud);
   loadCloud();
   setInterval(loadCloud, 60000);
 })();

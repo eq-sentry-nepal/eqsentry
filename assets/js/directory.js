@@ -91,7 +91,9 @@
   }
   function embassyCard(e, L) {
     var nm = L === "ne" ? e.ne : e.country, sub = L === "ne" ? e.country : e.ne;
-    var flag = e.cc ? '<img class="dir-flag" src="https://flagcdn.com/40x30/' + e.cc + '.png" srcset="https://flagcdn.com/80x60/' + e.cc + '.png 2x" width="20" height="15" alt="" loading="lazy">' : "";
+    // A local two-letter label remains readable offline and on devices
+    // that lack flag glyphs. The full country name follows it.
+    var flag = e.cc ? '<span class="badge" aria-hidden="true">' + esc(e.cc.toUpperCase()) + '</span>' : "";
     return '<div class="dir-card"><div class="dir-head"><div><div class="dir-name">' + flag + esc(nm) +
       '</div><div class="dir-sub">' + esc(sub) + "</div></div><span class=\"badge dir-type\">" + T("dir.embassy") + "</span></div>" +
       (e.addr ? '<div class="dir-addr">' + PIN + "<span>" + esc(e.addr) + "</span></div>" : "") +
@@ -112,9 +114,5 @@
     var html = H.map(function (h) { return hospitalCard(h, L); }).join("") +
       E.map(function (e) { return embassyCard(e, L); }).join("");
     list.innerHTML = count ? html : '<p class="muted" style="grid-column:1/-1">' + T("dir.none") + "</p>";
-    // hide flag images that fail to load (attached here — no inline handlers, CSP-safe)
-    list.querySelectorAll("img.dir-flag").forEach(function (im) {
-      im.addEventListener("error", function () { im.style.display = "none"; });
-    });
   }
 })();
