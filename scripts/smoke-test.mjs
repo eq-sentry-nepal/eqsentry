@@ -113,9 +113,9 @@ for (const page of htmlPages) {
     if (!dictKeys.has(k) && !coreKeys.has(k)) fail(`i18n key: ${page} uses undefined "${k}"`);
   }
 
-  // 6: internal references resolve
-  for (const r of html.matchAll(/(?:href|src)="([^"#]+?)(?:[#?][^"]*)?"/g)) {
-    const t = r[1];
+  // 6: include single-quoted links in both languages of the page dictionary.
+  for (const r of html.matchAll(/(?:href|src)=(["'])([^"'#?]+)(?:[#?][^"']*)?\1/g)) {
+    const t = r[2];
     if (/^(https?:|data:|mailto:|tel:|\/\/)/.test(t) || !t) continue;
     // Exempt Vercel platform paths (served by Vercel at runtime, not local files)
     if (t.startsWith('/_vercel/')) continue;
