@@ -73,3 +73,34 @@
  #lab .labSlider input { width:100%; }
  #lab ul { padding-left:18px; }
 }
+
+/* Paired catalogue replays and independent physical experiments */
+#lab #originalStudy { margin:38px 0 18px;scroll-margin-top:100px; }
+#experiments section { scroll-margin-top:100px; }
+#lab .trialNav { display:flex;flex-wrap:wrap;gap:10px 24px;font-size:.87rem;font-weight:600; }
+#lab .trialGrid { display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:center; }
+#lab .trialCards { display:grid;gap:12px; }
+#lab .trialPair { display:grid;grid-template-columns:1fr 1fr;gap:14px; }
+#lab .trialCard { border:1px solid var(--line-2);background:var(--surface);padding:clamp(12px,2vw,20px);border-radius:12px; }
+#lab .trialCard b { font:600 clamp(1.35rem,3vw,2.05rem) var(--mono);letter-spacing:-.05em;display:block;margin:7px 0; }
+#lab .trialCard h3 { margin:0;font-size:1rem; }
+#lab .trialCard p { font-size:.85rem; }
+#lab .trialSet { display:flex;flex-wrap:wrap;gap:12px;align-items:end; }
+#lab .trialSet label { display:grid;gap:6px;flex:1 1 140px; }
+#lab .trialMap { background:#0c1b2c;border-radius:12px;overflow:hidden; }
+#lab .trialMap svg text { fill:#d5e4ed;font:500 12px var(--mono); }
+#lab .trialMap canvas { display:block;width:100%;height:auto; }
+#lab .trialMap .trialCaption { color:#d5e4ed;font-size:.78rem;padding:0 12px 12px;line-height:1.55; }
+#lab .trialTable td:first-child { white-space:normal; }
+#lab .trialTable .selected td { color:var(--aqua);font-weight:600; }
+#lab .trialTable th { position:static; }
+#lab .trialCard svg { margin:12px 0; }
+#lab .trialCard svg text { font-size:11px; }
+#lab .trialMap circle,#lab .trialMap path { vector-effect:non-scaling-stroke; }
+@media(max-width:750px){
+ #lab .trialGrid,#lab .trialPair { grid-template-columns:1fr;gap:12px; }
+ #lab .trialSet label { flex-basis:122px; }
+ #lab .trialSet select { max-width:100%;padding-inline:6px; }
+ #lab .trialGrid .trialMap { max-width:440px;margin:auto;width:100%; }
+ #lab .trialTable th { overflow-wrap:anywhere; }
+}

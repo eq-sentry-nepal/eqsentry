@@ -1,6 +1,6 @@
 // Rebuild the historical research inputs with Node >= 20.
-import {writeFile} from 'node:fs/promises';
-const out={notes:[]};
+import {writeFile, readFile} from 'node:fs/promises';
+const out={};
 async function get(url){
   const r=await fetch(url,{signal:AbortSignal.timeout(35000)});
   if(!r.ok)throw Error(url+" "+r.status);
@@ -27,26 +27,29 @@ async function rotation(){
     const daily=Array.from({length:575},(_,i)=>lod(first+i*86400000));
     if(!daily.every(Number.isFinite))throw Error("daily data missing");
     out.rotation={source:url,years,daily};
-    out.notes.push(raw.split('\n').find(l=>l.slice(7,15).trim()==='57137.00')?.slice(0,110));return;
-  }catch(e){out.notes.push(String(e))}
+    return;
+  }catch(e){console.warn(String(e))}
 }
 async function slip(s){
   const base='https://research-opendata.gsi.go.jp/tech_data/2025-014-C/data/mdl/fault_slip.Fig5';
   const raw=await get(base+s+'.dat');
   const rows=raw.trim().split(/\r?\n/).slice(1).map(l=>l.trim().split(/\s+/).map(Number));
-  out.notes.push(s+' '+rows.length+' '+raw.slice(0,230));
-  if(rows.length>20&&rows.every(r=>r.length===9&&r.every(Number.isFinite)))out[s]=rows;
+  if(rows.length!==330||!rows.every(r=>r.length===9&&r.every(Number.isFinite)&&
+    r[3]===10&&r[4]===10&&r[5]===290&&r[6]===10&&r[8]>=0))throw Error('Unexpected fault geometry');
+  return rows;
 }
-async function finite(){
-  const data=JSON.parse(await get('https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/us20002926.geojson'));
-  const inputs=data.properties.products['finite-fault'][0].contents;
-  const key=Object.keys(inputs).find(s=>s.endsWith('.fsp'));
-  out.notes.push(Object.keys(inputs).filter(s=>/fsp|param/.test(s)));
-  if(!key||new URL(inputs[key].url).hostname!=='earthquake.usgs.gov')return;
-  const raw=await get(inputs[key].url);
-  out.notes.push(raw.slice(0,1050),raw.split('\n').filter(l=>l.startsWith('%')).slice(-6));
-  out.fsp=raw.trim().split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('%')).map(l=>l.trim().split(/\s+/).map(Number));
-}
-const tasks=await Promise.allSettled([rotation(),slip('a'),slip('b'),slip('c'),finite()]);
-for(const r of tasks)if(r.status==='rejected')out.notes.push(String(r.reason));
-await writeFile(process.argv[2]||'inputs-review.json',JSON.stringify(out)+'\n');
+const catalog=JSON.parse(await readFile('data/nepal_earthquakes.geojson','utf8'));
+const [a,b,c]=await Promise.all([slip('a'),slip('b'),slip('c'),rotation()]);
+if(!out.rotation)throw Error('Rotation unavailable');
+out.rotation.first='2014-01-01';
+out.counts={};
+for(let y=1974;y<=2014;y++)out.counts[y]=catalog.features.filter(({properties:p})=>
+  p.mag>=4.5&&new Date(p.time).getUTCFullYear()===y).length;
+out.source="GSI Japan · Kobayashi et al. (2015), Fig 5a–c. Repacked for EQ Sentry. https://research-opendata.gsi.go.jp/tech_data/2025-014-C/download-e.html";
+out.columns="lon lat depth_km rake_a slip_cm_a rake_b slip_cm_b rake_c slip_cm_c";
+out.geometry={length:10,width:10,strike:290,dip:10};
+out.patches=a.map((row,i)=>{
+  if(![b,c].every(arr=>row.slice(0,7).every((v,j)=>v===arr[i][j])))throw Error('Patch mismatch');
+  return [...row.slice(0,3),...row.slice(7),...b[i].slice(7),...c[i].slice(7)];
+});
+await writeFile(process.argv[2]||'drivers-review.json',JSON.stringify(out)+'\n');

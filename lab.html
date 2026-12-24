@@ -15,7 +15,8 @@
 {
     "en": {
         "lab.title": "Gorkha, 2015",
-        "lab.ask": "How well did the first week explain the aftershocks that followed?",
+        "lab.askOriginal": "Aftershock counts, stations and waveforms",
+        "lab.ask": "Replay the sequence one week at a time. Compare each model with the earthquakes that followed.",
         "lab.save": "Download observations",
         "lab.depth": "Depth",
         "lab.historic": "Historical analysis only",
@@ -65,7 +66,8 @@
     },
     "ne": {
         "lab.title": "गोरखा, २०१५",
-        "lab.ask": "पहिलो साताको तथ्याङ्कले त्यसपछिका परकम्प कति राम्रोसँग अनुमान गर्‍यो?",
+        "lab.askOriginal": "परकम्प सङ्ख्या, केन्द्र र तरङ्ग",
+        "lab.ask": "एक साताका दरले परकम्पको क्रम हेर्नुहोस् र प्रत्येक मोडेललाई त्यसपछि भएका भूकम्पसँग तुलना गर्नुहोस्।",
         "lab.save": "तथ्याङ्क डाउनलोड",
         "lab.depth": "गहिराइ",
         "lab.historic": "ऐतिहासिक अध्ययन मात्र",
@@ -133,9 +135,11 @@
     <span><span data-i18n="lab.depth"></span> 8.22 km</span>
     <strong><span data-i18n="lab.historic"></span></strong>
   </div>
+  <div id="experiments"></div>
   <p id="labStatus" role="status"><span data-i18n="lab.loading"></span></p>
   <noscript>Enable JavaScript to run this study.</noscript>
   <div id="study" hidden>
+    <h2 id="originalStudy"><span data-i18n="lab.askOriginal"></span></h2>
     <form id="settings">
       <label><span data-i18n="lab.threshold"></span><select id="minMag"><option value="0" data-i18n="lab.all"></option><option value="4">M4.0+</option><option value="4.5" selected>M4.5+</option><option value="5">M5.0+</option></select></label>
       <label><span data-i18n="lab.fit"></span><select id="fit"><option>1</option><option>3</option><option selected>7</option><option>14</option></select></label>
@@ -212,4 +216,5 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/lab.js"></script>
+<script src="assets/js/experiments.js"></script>
 </body></html>
