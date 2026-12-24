@@ -125,3 +125,28 @@
  #lab #studyPick { width:100%; }
  #lab .trialSet label:has(#studyPick) { flex-basis:100%; }
 }
+
+/* Epicentre validation and replay */
+#lab #spatial .trialSet label { flex-basis:150px; }
+#lab #spatial .trialSet select { width:100%; }
+#lab #spatial .trialGrid { grid-template-columns:minmax(0,1.16fr) minmax(0,1fr); }
+#lab #spatial .geoRows td { font-family:var(--mono); }
+#lab #spatial .geoRows td:first-child { font-family:var(--font); }
+#lab #spatial .geoRows th { white-space:nowrap; }
+#lab #spatial .geoKey { font:500 .81rem var(--mono);display:flex;flex-wrap:wrap;gap:6px 14px; }
+#lab #spatial .delta { font:600 1.2rem var(--mono); }
+#lab #spatial details { padding:5px 0; }
+#lab #spatial .trialCard p + p { margin-top:6px; }
+#lab #spatial .trialCard h3 { line-height:1.4; }
+#lab #spatial summary { font-size:.95rem; }
+#lab #spatial .geoBar { display:flex;flex-wrap:wrap;gap:7px;align-items:center; }
+#lab #spatial .geoBar select { width:100%;max-width:260px; }
+#lab #spatial .labScroll { max-height:330px; }
+#lab #spatial .labSmall { line-height:1.6; }
+@media(max-width:750px){
+ #lab #spatial .trialGrid { grid-template-columns:1fr; }
+ #lab #spatial .trialSet label { flex-basis:115px; }
+ #lab #spatial .trialSet { gap:8px; }
+ #lab #spatial .geoRows th { white-space:normal;overflow-wrap:normal; }
+ #lab #spatial .geoRows { min-width:455px; }
+}

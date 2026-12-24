@@ -471,6 +471,53 @@ try {
   const alt=t.comparisons(archive,drivers,changed);
   assert.equal(alt.dailyTest[0].plus,dailyTest[0].plus);
   assert.equal(alt.annual[0].plus,annual[0].plus);
+  // GPS gradients must reject rigid translation and rotation. A velocity
+  // change of 0.03 mm/yr per km gives 30 nanostrain per year.
+  runInNewContext(read('assets/js/spatial.js'),ctx);
+  const s=ctx.SpatialLab,data=JSON.parse(read("data/spatial.json"));
+  assert.equal(data.gps.stations.length,330);
+  assert.equal(data.faults.traces.length,120);
+  const sites=[-50,0,50].flatMap(x=>[-50,0,50].map(y=>[x,y,3-0.01*y,6+0.01*x]));
+  score(s.strain([0,0],sites),0);
+  score(s.strain([0,0],sites.map(([x,y,e,n])=>[x,y,e+.03*x,n+.04*y])),50);
+  assert.equal(s.strain([0,0],sites.slice(0,4)),null);
+  const line=s.segment([-10,0],[10,0]);
+  assert.equal(s.segment([0,0],[0,0]),null);
+  assert.equal(s.closest([0,0],[line]).weight,2);
+  assert.equal(s.closest([100,0],[line]).axis,null);
+  const geographic=studies.concat([{seq:t.catalogue(archive.events),runs:g}]).map((item,k)=>({
+    ...s.evaluate(t.cells,item,data),sample:k===6?'reference':item.overlap?'overlap':'pool'
+  }));
+  const spatialPool=geographic.filter(a=>a.sample==='pool').flatMap(a=>a.windows);
+  const results=s.summary(spatialPool);
+  assert.equal(spatialPool.length,55);
+  assert.equal(results[0].n,12);
+  assert.equal(s.summary(spatialPool,1)[0].median,null);
+  assert.equal(s.summary(geographic[6].windows,1)[0].n,1);
+  assert.equal(s.summary(geographic[5].windows)[0].n,0);
+  assert.equal(s.summary(geographic.slice(3,5).flatMap(a=>a.windows))[0].n,5);
+  results.forEach((r,i)=>{
+    assert.equal(+r.median.toFixed(3),[93.043,91.505,93.043,94.287,98.057][i]);
+    assert.equal(+r.loss.toFixed(3),[7.661,7.714,7.660,7.368,7.365][i]);
+    assert.equal(r.won+r.lost+r.tied,r.n);
+  });
+  geographic.forEach(({field,windows})=>{
+    assert(field.supported>0.95*t.cells.length);
+    assert(field.weight.every((w,i)=>field.rate[i]===null?w===1:w>=.25&&w<=4));
+    for(const w of windows)for(const r of w.results){
+      assert(w.past.every(e=>e.t>0&&e.t<w.cut));
+      assert(r.grid.every(x=>x>0&&Number.isFinite(x)));
+      score(r.grid.reduce((a,b)=>a+b,0),1);
+      assert.equal(r.scores[0]===null,!w.targets[0].hit);
+    }
+  });
+  const initial=geographic[0].windows[0];
+  const past=studies[0].seq.filter(e=>e.t<7);
+  const truncated=s.evaluate(t.cells,{seq:past,runs:[t.weeks(past)[0]]},data);
+  assert.deepEqual(truncated.windows[0].results.map(r=>r.grid),initial.results.map(r=>r.grid));
+  const spatialCSV=s.exportRows(geographic);
+  assert.equal(spatialCSV.length,771);
+  assert(spatialCSV.every(row=>row.split(',').length===13));
 } catch(e) {fail("Nepal replays: "+e.message);}
 
 /* Monitor failures must be recorded, and retries must respect rate limits. */
