@@ -11,13 +11,15 @@ const note = s => { console.log(s); out.notes.push(s); };
 async function download(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(40000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
-  return Buffer.from(await r.arrayBuffer());
+  const bytes=Buffer.from(await r.arrayBuffer());
+  if(bytes.length<50)throw new Error("empty file");
+  return bytes;
 }
 function record(name, data) {
   const text = data.toString("utf8").trim();
   const points = text.split(/\r?\n/).map(s=>s.trim().split(/\s+/).map(Number))
     .filter(row => row.length === 4 && row.every(Number.isFinite));
-  if (out.notes.length < 8 || /\.dat$/i.test(name)) note(name + " " + points.length + " rows " + text.slice(0,510));
+  if (out.traces.length < 6 || /\.dat$/i.test(name)) note(name + " " + points.length + " rows " + text.slice(0,510));
   if (points.length < 1000) return;
   const peak = [0,0,0], trace = [];
   for (let i=0; i<points.length; ++i) {
@@ -28,9 +30,35 @@ function record(name, data) {
   }
   out.traces.push([name, points.length, ...peak, trace.map(v=>Math.round(100*v/Math.max(peak[0],peak[1])))]);
 }
+async function readFirst(list,minimum) {
+  for (const url of list) {
+    try {
+      const data=await download(url);
+      if(data.length>=minimum){note("Read "+url+" "+data.length);return data;}
+      note(url+" short response "+data.length);
+    } catch(e){ note(url+" "+e.message); }
+  }
+  throw new Error("source unavailable");
+}
+async function archiveInfo(){
+  const info=JSON.parse(await download("https://api.figshare.com/v2/articles/19809052"));
+  note(JSON.stringify(info.files).slice(0,700));
+}
+async function intensity(){
+  out.shaking=[];
+  for (const id of ["us20002926","us20002ejl","us200029bt","us2000292y"]) {
+    const data=JSON.parse(await download("https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/"+id+".geojson"));
+    const file=data.properties.products.shakemap?.[0]?.contents?.["download/stationlist.json"];
+    if(!file || new URL(file.url).hostname!=="earthquake.usgs.gov")continue;
+    const fc=JSON.parse(await download(file.url));
+    const stations=fc.features.filter(s=>s.properties.station_type==="seismic" && s.properties.pga!=null);
+    note(id+" stations "+stations.length+" "+JSON.stringify(stations[0]||fc.features[0]).slice(0,570));
+    for(const f of stations)out.shaking.push([id,f.id,...f.geometry.coordinates,f.properties.pga,f.properties.pgv]);
+  }
+}
 async function after() {
   const path = join(root, "shigefuji.zip");
-  const zip = await download("https://figshare.com/ndownloader/files/36721743");
+  const zip = await readFirst(["https://ndownloader.figshare.com/files/36721743","https://figshare.com/ndownloader/files/36721743","https://api.figshare.com/v2/file/download/36721743","https://figshare.com/ndownloader/articles/19809052/versions/2"],1000000);
   await writeFile(path,zip);
   note("Shigefuji archive bytes " + zip.length + " " + zip.subarray(0,8).toString("hex"));
   const read = (...args)=>execFileSync("unzip",args,{maxBuffer:4*1024*1024});
@@ -42,7 +70,7 @@ async function main() {
   const stations = ["KTP","TVU","PTN","THM"];
   for (let i=1; i<=4; i++) {
     const file = "40623_2016_383_MOESM"+i+"_ESM.dat";
-    const data=await download("https://static-content.springer.com/esm/art%3A10.1186%2Fs40623-016-0383-7/MediaObjects/"+file);
+    const data=await readFirst(["https://eprints.lib.hokudai.ac.jp/repo/huscap/all/60622/Additional%20file%20"+i+"%20"+stations[i-1]+"001504250611.dat","https://static-content.springer.com/esm/art%3A10.1186%2Fs40623-016-0383-7/MediaObjects/"+file,"https://media.springernature.com/full/springer-static/esm/art%3A10.1186%2Fs40623-016-0383-7/MediaObjects/"+file],500000);
     record(stations[i-1]+"001504250611.dat",data);
   }
 }
@@ -53,7 +81,7 @@ async function catalogue() {
   note("USGS events " + out.events.length);
 }
 try {
-  await Promise.all([after,main,catalogue].map(fn=>fn().catch(err=>note(fn.name+" "+err.message.slice(0,180)))));
+  await Promise.all([after,main,catalogue,intensity,archiveInfo].map(fn=>fn().catch(err=>note(fn.name+" "+err.message.slice(0,180)))));
   note("Station records " + out.traces.length);
   await writeFile(process.argv[2] || "data/gorkha.json", JSON.stringify(out));
 } finally { await rm(root,{recursive:true,force:true}); }
