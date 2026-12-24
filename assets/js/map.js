@@ -16,7 +16,7 @@
   var map, markerLayer, nepalMask, missing = "", current = [];
   var pendingFocus = null;              // quake id from a #eq= deep link (home feed)
   var requestId = 0, phase = "loading", activeFeed = null;
-  var markersById = {};
+  var markersById = Object.create(null);
   var cache = {}; // local files
   var heatLayer = null, platesLayer = null;
   var seenLive = {}, liveTimer = null;
@@ -356,7 +356,9 @@
     ["RAMN","Ramite",26.95,86.6,2134,1],
     ["RASU","",28.1558,85.2558,2438.7,0],
     ["TAPN","Taplejung",27.35,87.71,2530,1],
-    ["TLIN","TLI",29.806,80.616,708,0]
+    ["TLIN","TLI",29.806,80.616,708,0],
+    // EarthScope MDA https://ds.iris.edu/mda/NQ/KTNP2/ (instrument epoch only).
+    ["NQ.KTNP2","Kathmandu",27.711941,85.315002,1310,0,"USGS NetQuakes"]
   ];
   var stationLayer, stationMarkers = {}, fitButton, countryBounds;
   function inNepal(lon, lat) {
@@ -426,7 +428,7 @@
         icon: L.divIcon({className: "sensor" + (s[5] ? "" : " unconfirmed"), iconSize:[18,18]})
       }).bindTooltip(label).bindPopup('<div class="lpop"><b>' + esc(label) + '</b><br>' +
         dg(s[2] + '° N · ' + s[3] + '° E' + (s[4] != null ? ' · ' + s[4] + ' m' : '')) +
-        '<br>ISC · ' + status + '<br><span class="sub">' + T("map.snapshot") + '</span></div>');
+        '<br>' + (s[6] || 'ISC') + ' · ' + status + '<br><span class="sub">' + T("map.snapshot") + '</span></div>');
       marker.on("popupopen", function () { picker.value = s[0]; });
       marker.on("popupclose", function () { if (picker.value === s[0]) picker.value = ""; });
       stationMarkers[s[0]] = marker.addTo(stationLayer);
@@ -501,7 +503,7 @@
     if (useCluster) { if (!map.hasLayer(clusterLayer)) clusterLayer.addTo(map); }
     else if (clusterLayer && map.hasLayer(clusterLayer)) map.removeLayer(clusterLayer);
     var target = useCluster ? clusterLayer : markerLayer;
-    markersById = {};
+    markersById = Object.create(null);
     var box = document.getElementById("quakeList");
     box.innerHTML = "";
 
@@ -550,6 +552,7 @@
       box.appendChild(item);
     });
 
+    if (isLive()) target.getLayers()[0].bringToFront();
     var label = state.source === "notable" ? T("map.events") : T("map.quakes");
     if (window.EQ.getLang() === "en" && list.length === 1) label = label.replace(/s$/, "");
     setStatus(dg(list.length) + " " + label +
@@ -698,10 +701,14 @@
   function eventSource(e) { return e.alsoEMSC ? "USGS + EMSC" : e.source; }
   function latestSummary(e) {
     var card = document.getElementById("mostRecent"), partial = document.getElementById("partialFeed");
-    partial.hidden = !missing;
-    partial.textContent = missing ? T("map.partial") + " · " + missing : "";
+    var messages = [];
+    if (missing) messages.push(T("map.partial") + " · " + missing);
+    if (!e && phase === "ready") messages.push(T("map.empty"));
+    if (phase === "error") messages.push(T("map.error"));
+    partial.hidden = !messages.length;
+    partial.textContent = messages.join(" · ");
     card.hidden = !e || !isLive();
-    if (card.hidden) return;
+    if (card.hidden) { card.replaceChildren(); card.onclick = null; return; }
     card.style.setProperty("--mag", magColor(e.mag));
     card.innerHTML = '<strong>M' + dg(e.mag.toFixed(1)) + '</strong><small>' +
       T("map.newest") + ' · ' + eventSource(e) + '</small><b>' + esc(PL(e.place)) +
@@ -713,7 +720,7 @@
     current = [];
     missing = "";
     latestSummary(null);
-    markersById = {};
+    markersById = Object.create(null);
     markerLayer.clearLayers();
     if (clusterLayer) clusterLayer.clearLayers();
     buildHeat([]);
@@ -724,14 +731,14 @@
     var id = ++requestId;
     if (activeFeed) activeFeed.abort();
     function failed() { if (id === requestId) fail(); }
-    clearResults();
     phase = "loading";
+    clearResults();
     updateSourceBadge();
     stateToHash();
     drawRegionOutline();
     setStatus(T("map.loading"), true);
     if (isLive()) {
-      fetchEvents().then(function (list) { if (id === requestId) flyAndRender(list); }).catch(failed);
+      fetchEvents().then(function (list) { if (id === requestId) renderRegion(list); }).catch(failed);
     } else if (state.source === "catalog") {
       getData("catalog", "data/nepal_earthquakes.geojson").then(function (fc) {
         if (id !== requestId) return;
@@ -741,7 +748,7 @@
           var c = f.geometry.coordinates, p = f.properties;
           return { id: f.id || p.id, lat: c[1], lon: c[0], depth: c[2], mag: p.mag, place: p.place, time: p.time, url: p.url };
         }).sort(function (a, b) { return b.time - a.time; });
-        flyAndRender(applyFilters(list));
+        renderRegion(applyFilters(list));
       }).catch(failed);
 
     } else { // notable
@@ -752,18 +759,18 @@
           return { lat: c[1], lon: c[0], mag: p.mag, notable: true, year: p.year, deaths: p.deaths, url: p.usgs_url,
                    name_en: p.name_en, name_ne: p.name_ne, summary_en: p.summary_en, summary_ne: p.summary_ne, time: null };
         }).sort(function (a, b) { return b.year - a.year; });
-        flyAndRender(list);
+        renderRegion(list);
       }).catch(failed);
     }
   }
 
-  function flyAndRender(list) {
+  function renderRegion(list) {
     var filtered = withinView(list);
     if (filtered) render(filtered);
   }
   function fail() {
-    clearResults();
     phase = "error";
+    clearResults();
     updateSourceBadge();
     setStatus(T("map.error"), false);
     var retry = document.createElement("button");
