@@ -39,4 +39,13 @@ async function collect([id,name,ne]){
   return {name,ne,query,rows,rotation:{first:iso(first*day).slice(0,10),daily}};
 }
 const sequences=await Promise.all(cases.map(collect));
-await writeFile(process.argv[2]||"nepal-review.json",JSON.stringify({rotation,sequences})+"\n");
+// Independent extension of the annual control for the last full calendar years.
+const years={}, counts={};
+for(let y=2015;y<=2025;y++){
+  const series=[];
+  for(let ms=Date.UTC(y,0,1);ms<Date.UTC(y+1,0,1);ms+=day)series.push(lod.get(ms/day+40587));
+  if(!series.every(Number.isFinite))throw Error("Missing annual record "+y);
+  years[y]=+(series.reduce((a,b)=>a+b,0)/series.length).toFixed(6);
+  counts[y]=catalogue.features.filter(({properties:p})=>p.mag>=4.5&&new Date(p.time).getUTCFullYear()===y).length;
+}
+await writeFile(process.argv[2]||"nepal-review.json",JSON.stringify({rotation,sequences,years,counts})+"\n");
