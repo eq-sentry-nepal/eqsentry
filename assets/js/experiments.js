@@ -383,6 +383,8 @@
     }));
     const seq=catalogue(archive.events),runs=weeks(seq),a=slow(d),b=daily(seq,d);
     const group=comparisons(archive,d,extra);
+    let ready,geo;
+    const spatial=fetch('data/spatial.json').then(r=>r.ok?r.json():null).catch(()=>null);
     if(location.hash==='#replay'){state.study=6;state.week=1}
     function render(){
       const t=tr;
@@ -393,12 +395,16 @@
       all.push({seq,runs,days:b,label:t('Gorkha 2015','गोरखा 2015'),sample:'reference'});
       el('experiments').innerHTML=`
       <nav class="trialNav">
+        <a href="#spatial">${t('Epicentre accuracy','अधिकेन्द्रको शुद्धता')}</a>
         <a href="#compare">${t('Nepal comparison','नेपाल तुलना')}</a>
         <a href="#replay">A + B · ${t('Weekly replay','साप्ताहिक परीक्षण')}</a>
         <a href="#transfer">C · ${t('Fault stress','भ्रंश तनाव')}</a>
         <a href="#rotation">${t('Earth rotation','पृथ्वीको घूर्णन')}</a>
         <a href="#originalStudy">${t('Counts & waveforms','सङ्ख्या र तरङ्ग')} ↓</a>
       </nav>
+      <section class="labBlock" id="spatial" aria-label="${t('Epicentre accuracy','अधिकेन्द्रको शुद्धता')}">
+        ${t('Calculating spatial comparisons…','स्थानगत तुलना गणना हुँदैछ…')}
+      </section>
       ${comparisonPanel(group,all)}
       <section class="labBlock" id="replay">
         <div class="labKicker">A + B / ${t('Historical replay','ऐतिहासिक परीक्षण')}</div>
@@ -495,6 +501,17 @@
       };
       refreshReplay(true);
       renderFault(seq,d);
+      const root=el('spatial');
+      ready=spatial.then(data=>{
+        if(!root.isConnected)return;
+        if(!data)throw Error("Missing geographic inputs");
+        const {cells}=scope.GorkhaTrials;
+        geo??=all.map(item=>({...scope.SpatialLab.evaluate(cells,item,data),sample:item.sample}));
+        scope.SpatialLab.mount(root,geo,all.map(item=>item.label),{tr,select,details,download,cells});
+      }).catch(err=>{
+        root.textContent=t('Spatial inputs unavailable. Reload to retry.','स्थानगत तथ्याङ्क लोड गर्न फेरि प्रयास गर्नुहोस्।');
+        console.error(err);
+      });
       for(const key of ['model','week','variant','layer','depth','core','coupling']){
         el(key).onchange=e=>{
           state[key]=Number(e.target.value);
@@ -514,7 +531,8 @@
     }
     render();
     document.addEventListener('eq:langchange',render);
-    if(['#compare','#replay','#transfer','#rotation','#originalStudy'].includes(location.hash))el(location.hash.slice(1)).scrollIntoView();
+    await ready;
+    if(['#spatial','#compare','#replay','#transfer','#rotation','#originalStudy'].includes(location.hash))el(location.hash.slice(1)).scrollIntoView();
   }
   init().catch(err=>{
     el('experiments').textContent=tr('Model comparison unavailable. Reload to retry.','मोडेल तुलना उपलब्ध छैन। पुनः लोड गर्नुहोस्।');
