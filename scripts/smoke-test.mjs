@@ -318,6 +318,44 @@ if (path.resolve(ROOT) === path.resolve(SOURCE_ROOT))
     fail("Nepal map: " + e.message);
   }
 
+/* Reproduce the Gorkha holdout and check the metadata used to pair stations. */
+try {
+  const archive = JSON.parse(read("data/gorkha.json"));
+  const lab = {};
+  runInNewContext(read("assets/js/lab.js"), lab);
+  const { traces, events } = archive;
+  assert.equal(events.length, 277);
+  assert.equal(traces.length, 108);
+  assert.equal(new Set(traces.map(t => t[0] + t[1])).size, traces.length);
+  assert.equal(new Set(traces.map(t => t[0])).size, 19);
+  assert.equal(new Set(events.map(r => r[0])).size, events.length);
+  assert.ok(events.every((e,i)=>!i || e[1]>=events[i-1][1]));
+  for (const row of traces) {
+    assert.equal(row[6].length, 120);
+    assert.ok(row[6].every(v => v >= 0 && v <= 100));
+    assert.ok(row.slice(2,6).every(v => v > 0 && Number.isFinite(v)));
+    const candidates = events.filter(r =>
+      new Date(r[1]).toISOString().replace(/\D/g,"").slice(2,12) === row[0] && r[2] >= 5);
+    assert.equal(candidates.length, 1);
+  }
+  const base = lab.Gorkha.run(events);
+  assert.equal(base.train, 59);
+  assert.equal(base.observed, 37);
+  assert.ok(Math.abs(base.model.expected - 17.28519255) < 1e-6);
+  assert.equal(base.series[17].model, base.series[17].update);
+  assert.ok(base.series[18].update > base.series[18].model);
+  const early = events.filter(r => r[1] < events[0][1] + 7*86400000);
+  assert.equal(lab.Gorkha.run(early).model.expected, base.model.expected, "future data changed fit");
+  assert.equal(lab.Gorkha.run(events,{mag:0,days:90}).sample.length,276);
+  assert.equal(lab.simulateCounts(base.model.expected).join(), "11,25");
+  const checks = lab.stationTest(traces);
+  assert.equal(checks.filter(t=>t.estimate!==null).length,89);
+  assert.equal(checks.find(t=>t.id==="1504250611" && t.station==="PTN").actual,150.6828);
+  const copy = JSON.parse(JSON.stringify(traces));
+  copy[1][2] *= 2;
+  assert.equal(lab.stationTest(copy)[1].estimate, checks[1].estimate, "held-out peak changed estimate");
+} catch(e) { fail("Gorkha lab: " + e.message); }
+
 /* Monitor failures must be recorded, and retries must respect rate limits. */
 try {
   const timers = [];

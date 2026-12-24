@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://plausible.io https://gc.zgo.at https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://unpkg.com https://*.basemaps.cartocdn.com; connect-src 'self' https://earthquake.usgs.gov https://www.seismicportal.eu https://api.eqsentry.com https://*.onrender.com http://localhost:8787 https://plausible.io https://*.goatcounter.com https://raw.githubusercontent.com https://va.vercel-scripts.com https://*.vercel-scripts.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Gorkha 2015 · EQ Sentry Research Lab</title>
+  <meta name="description" content="Test an aftershock model against 90 days of USGS observations and explore 108 Kathmandu Valley strong-motion recordings from the 2015 Gorkha sequence.">
+  <link rel="icon" href="assets/icons/icon.svg">
+  <link rel="canonical" href="https://www.eqsentry.com/lab.html">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/lab.css">
+  <script type="application/json" id="page-i18n">
+{
+    "en": {
+        "lab.title": "Gorkha, 2015",
+        "lab.ask": "How well did the first week explain the aftershocks that followed?",
+        "lab.save": "Download observations",
+        "lab.depth": "Depth",
+        "lab.historic": "Historical analysis only",
+        "lab.loading": "Reading the observation archive…",
+        "lab.threshold": "Magnitude",
+        "lab.all": "All reports",
+        "lab.fit": "Fit days",
+        "lab.period": "Total days",
+        "lab.power": "Decay exponent p",
+        "lab.reset": "Reset",
+        "lab.test": "Aftershock backtest",
+        "lab.csv": "Daily results",
+        "lab.observed": "Observed",
+        "lab.expected": "Expected",
+        "lab.band": "90% simulation range",
+        "lab.error": "Observed − expected",
+        "lab.actual": "USGS count",
+        "lab.omori": "Mainshock model",
+        "lab.replay": "Replay with May 12 included",
+        "lab.testset": "Test window",
+        "lab.total": "Count",
+        "lab.mae": "Mean absolute error / day",
+        "lab.dev": "Deviance / day",
+        "lab.score": "Lower errors are better. The replay adds the known M7.3 and a second decay curve from its recorded time. It cannot tell us when that earthquake would happen.",
+        "lab.map": "Where the sequence moved",
+        "lab.first": "Fit events",
+        "lab.rest": "Test events",
+        "lab.large": "M7+ earthquakes",
+        "lab.scope": "The map shows recorded epicentres only. Circle size follows magnitude. Events in the 250 km study area can include unrelated earthquakes. Smaller events may be missing, especially immediately after large shocks.",
+        "lab.ledger": "Browse individual earthquakes",
+        "lab.motion": "Recorded ground motion",
+        "lab.data": "108 three-component recordings cover the mainshock and 18 aftershocks. This experiment uses all recordings independently of the filters above.",
+        "lab.select": "Recorded earthquake · UTC",
+        "lab.envelope": "Each trace shows the largest absolute north or east acceleration in each of 120 time bins, scaled to its own peak. D5–95 measures the time between 5% and 95% of summed horizontal squared acceleration. No instrument response correction has been applied.",
+        "lab.rock": "Can one station explain another?",
+        "lab.ratio": "Use Kirtipur (KTP) as the measured rock reference. For each other site, multiply its reference peak by the median site-to-rock ratio from all other earthquakes. The selected event is excluded from those ratios. This retrospective estimate needs an actual KTP reading.",
+        "lab.warn": "Raw peaks may include noise or overlapping events. The mainshock is a difficult test because shaking can change how sediments respond. These values are unsuitable for structural design or alerts.",
+        "lab.methods": "Methods and source data",
+        "lab.archive": "The 24 December 2026 snapshot contains 277 USGS events from the mainshock through 90 days, within 250 km. Time windows start at the origin and exclude the right endpoint. Magnitudes retain USGS scales including mb and Mww. The mainshock sets time zero and is excluded from counts.",
+        "lab.formula": "Rate model and uncertainty",
+        "lab.parameters": "Elapsed time is in days. K makes the integral over the fit window equal its observed count. The default p is 1. The constant baseline uses the same training count per day. The May 12 replay scales a second rate by 10^(7.3 − 7.8). These are experimental choices.",
+        "lab.uncertainty": "The range uses 2,000 seeded Poisson simulations of test totals. It assumes a fixed rate curve and omits uncertainty in parameters, catalogue completeness and secondary triggering. Daily Poisson deviance penalizes surprises on low-rate days. This is a retrospective experiment with a revised catalogue, not a live forecast.",
+        "lab.files": "Record identifiers and file format",
+        "lab.headers": "The Takai supplement filenames for PTN, TVU and THM differ from their internal station headers. The analysis uses the headers and preserves the filenames. Station records are matched to the single catalogue event in their UTC minute. The USGS ShakeMap station rows are separate supporting data and are excluded from the waveform test.",
+        "lab.derived": "Station peaks, durations and envelopes derived by EQ Sentry.",
+        "lab.source": "Reproduce the import"
+    },
+    "ne": {
+        "lab.title": "गोरखा, २०१५",
+        "lab.ask": "पहिलो साताको तथ्याङ्कले त्यसपछिका परकम्प कति राम्रोसँग अनुमान गर्‍यो?",
+        "lab.save": "तथ्याङ्क डाउनलोड",
+        "lab.depth": "गहिराइ",
+        "lab.historic": "ऐतिहासिक अध्ययन मात्र",
+        "lab.loading": "अभिलेख खुल्दैछ…",
+        "lab.threshold": "म्याग्निच्युड",
+        "lab.all": "सबै घटना",
+        "lab.fit": "सुरुका दिन",
+        "lab.period": "कुल दिन",
+        "lab.power": "क्षय घाताङ्क p",
+        "lab.reset": "रिसेट",
+        "lab.test": "परकम्प मोडेल परीक्षण",
+        "lab.csv": "दैनिक नतिजा",
+        "lab.observed": "अवलोकन",
+        "lab.expected": "अनुमान",
+        "lab.band": "९०% सिमुलेसन दायरा",
+        "lab.error": "अवलोकन − अनुमान",
+        "lab.actual": "USGS सङ्ख्या",
+        "lab.omori": "मुख्य धक्का मोडेल",
+        "lab.replay": "मे १२ को धक्का समेटिएको गणना",
+        "lab.testset": "परीक्षण अवधि",
+        "lab.total": "सङ्ख्या",
+        "lab.mae": "दैनिक औसत निरपेक्ष त्रुटि",
+        "lab.dev": "दैनिक विचलन",
+        "lab.score": "त्रुटि कम हुनु राम्रो हो। पुनर्गणनामा मापन गरिएको समयदेखि M७.३ र त्यसपछिको छुट्टै क्षय वक्र जोडिन्छ। यसले उक्त भूकम्प कहिले आउँछ भन्न सक्दैन।",
+        "lab.map": "परकम्पको भौगोलिक फैलावट",
+        "lab.first": "सुरुका घटना",
+        "lab.rest": "परीक्षणका घटना",
+        "lab.large": "M७+ भूकम्प",
+        "lab.scope": "नक्सामा मापन गरिएका केन्द्रबिन्दु मात्र छन्। वृत्तको आकार म्याग्निच्युड अनुसार छ। २५० किमि अध्ययन क्षेत्रमा असम्बन्धित घटना पर्न सक्छन्। ठूला धक्कापछि साना घटना छुटेका हुन सक्छन्।",
+        "lab.ledger": "भूकम्पको विवरण हेर्नुहोस्",
+        "lab.motion": "मापन गरिएको जमिनको कम्पन",
+        "lab.data": "मुख्य भूकम्प र १८ परकम्पका १०८ वटा तीन दिशाका रेकर्ड छन्। यस परीक्षणले माथिका फिल्टरबाट स्वतन्त्र रूपमा सबै रेकर्ड प्रयोग गर्छ।",
+        "lab.select": "मापन गरिएको भूकम्प · UTC",
+        "lab.envelope": "प्रत्येक चित्रमा १२० समय खण्डका उत्तर वा पूर्व दिशाका अधिकतम निरपेक्ष त्वरण आफ्नै उच्चतम मानको अनुपातमा छन्। D५–९५ ले क्षैतिज त्वरणको वर्गको कुल योग ५% बाट ९५% पुग्न लाग्ने समय जनाउँछ। उपकरणको प्रतिक्रिया सच्याइएको छैन।",
+        "lab.rock": "एउटा केन्द्रबाट अर्कोको कम्पन अनुमान गर्न सकिन्छ?",
+        "lab.ratio": "कीर्तिपुर (KTP) को चट्टानी स्थानको मापनलाई आधार मानिन्छ। छानिएको भूकम्प बाहेकका घटनाबाट प्रत्येक स्थान र KTP बीचको उच्चतम त्वरण अनुपातको मध्यिका लिएर KTP को मापनसँग गुणन गरिन्छ। यो गणनाका लागि KTP को वास्तविक मापन चाहिन्छ।",
+        "lab.warn": "रेकर्डमा आवाज वा अन्य धक्काहरू मिसिन सक्छन्। ठूलो कम्पनमा माटोको प्रतिक्रिया बदलिन सक्छ। यी मान संरचना डिजाइन वा चेतावनीका लागि उपयुक्त छैनन्।",
+        "lab.methods": "विधि र स्रोत",
+        "lab.archive": "२४ डिसेम्बर २०२६ को अभिलेखमा मुख्य धक्कादेखि ९० दिनसम्म २५० किमिभित्रका २७७ USGS घटना छन्। अन्तिम समय समावेश हुँदैन। mb र Mww लगायत मूल म्याग्निच्युड राखिएका छन्। मुख्य धक्का शून्य समय हो र गणनामा समावेश छैन।",
+        "lab.formula": "दर मोडेल र अनिश्चितता",
+        "lab.parameters": "समय दिनमा छ। K ले प्रारम्भिक अवधिमा दरको समाकलनलाई वास्तविक सङ्ख्यासँग मिलाउँछ। पूर्वनिर्धारित p को मान १ हो। स्थिर मोडेलले प्रारम्भिक दैनिक औसत लिन्छ। मे १२ पछिको दोस्रो दरमा १०^(७.३ − ७.८) गुणन गरिन्छ। यी प्रयोगका लागि छानिएका मान हुन्।",
+        "lab.uncertainty": "दायरा परीक्षण अवधिका २,००० पोइसन सिमुलेसनबाट निकालिन्छ। निश्चित दर मानिएकाले प्यारामिटर, सूचीको पूर्णता र थप धक्काले ल्याउने अनिश्चितता समेटिएको छैन। दैनिक पोइसन विचलनले अनुमानित दर कम हुँदा अप्रत्याशित घटनालाई बढी भार दिन्छ। यो संशोधित सूचीमा आधारित ऐतिहासिक परीक्षण हो।",
+        "lab.files": "रेकर्ड परिचय र फाइल ढाँचा",
+        "lab.headers": "Takai का PTN, TVU र THM फाइलका नाम र भित्री केन्द्र सङ्केत फरक छन्। विश्लेषणमा भित्री सङ्केत लिइएको छ। UTC मिनेटका आधारमा रेकर्डलाई एउटै घटनासँग मिलाइएको छ। USGS ShakeMap का विवरण तरङ्ग परीक्षणमा समावेश छैनन्।",
+        "lab.derived": "केन्द्रका उच्चतम मान, अवधि र चित्र EQ Sentry ले निकालेको हो।",
+        "lab.source": "तथ्याङ्क आयात विधि"
+    }
+}
+  </script>
+</head>
+<body data-page="lab">
+<header class="site-header" id="site-header"></header>
+<main id="lab" class="container">
+  <div class="labTop">
+    <div>
+      <div class="labKicker">EQ Sentry Research Lab &nbsp; / &nbsp; 01</div>
+      <h1><span data-i18n="lab.title"></span></h1>
+      <p><span data-i18n="lab.ask"></span></p>
+    </div>
+    <a class="labLink" href="data/gorkha.json" download><span data-i18n="lab.save"></span> ↓</a>
+  </div>
+  <div class="labStrip">
+    <a href="https://earthquake.usgs.gov/earthquakes/eventpage/us20002926" target="_blank" rel="noopener">Mw 7.8 ↗</a>
+    <span>25 Apr 2015 · 11:56 NPT</span><span>28.2305° N · 84.7314° E</span>
+    <span><span data-i18n="lab.depth"></span> 8.22 km</span>
+    <strong><span data-i18n="lab.historic"></span></strong>
+  </div>
+  <p id="labStatus" role="status"><span data-i18n="lab.loading"></span></p>
+  <noscript>Enable JavaScript to run this study.</noscript>
+  <div id="study" hidden>
+    <form id="settings">
+      <label><span data-i18n="lab.threshold"></span><select id="minMag"><option value="0" data-i18n="lab.all"></option><option value="4">M4.0+</option><option value="4.5" selected>M4.5+</option><option value="5">M5.0+</option></select></label>
+      <label><span data-i18n="lab.fit"></span><select id="fit"><option>1</option><option>3</option><option selected>7</option><option>14</option></select></label>
+      <label><span data-i18n="lab.period"></span><select id="days"><option selected>30</option><option>60</option><option>90</option></select></label>
+      <label><span data-i18n="lab.power"></span><select id="decay"><option>0.8</option><option selected>1.0</option><option>1.2</option><option>1.4</option></select></label>
+      <button type="reset"><span data-i18n="lab.reset"></span></button>
+    </form>
+    <section class="labBlock">
+      <div class="labTitle"><h2><span data-i18n="lab.test"></span></h2><button id="csv"><span data-i18n="lab.csv"></span> ↓ CSV</button></div>
+      <p id="fitSummary"></p>
+      <div class="labStats" aria-live="polite">
+        <div><span data-i18n="lab.observed"></span><b id="obs"></b></div>
+        <div><span data-i18n="lab.expected"></span><b id="exp"></b></div>
+        <div><span data-i18n="lab.band"></span><b id="range"></b></div>
+        <div><span data-i18n="lab.error"></span><b id="gap"></b></div>
+      </div>
+      <div class="labLegend">
+        <span class="orange">━ <span data-i18n="lab.actual"></span></span><span class="aqua">┄ <span data-i18n="lab.omori"></span></span>
+        <label><input type="checkbox" id="update" checked> <span data-i18n="lab.replay"></span></label>
+      </div>
+      <div id="curve"></div>
+      <p id="result"></p>
+      <div class="labScroll"><table>
+        <thead><tr><th><span data-i18n="lab.testset"></span></th><th><span data-i18n="lab.total"></span></th><th><span data-i18n="lab.mae"></span></th><th><span data-i18n="lab.dev"></span></th></tr></thead>
+        <tbody id="scores"></tbody>
+      </table></div>
+      <p class="labSmall"><span data-i18n="lab.score"></span></p>
+    </section>
+    <section class="labBlock">
+      <div class="labTitle"><h2><span data-i18n="lab.map"></span></h2><button id="play"></button></div>
+      <label class="labSlider"><output id="dayLabel"></output><input id="day" type="range" min="0" max="30" value="30" step="1" aria-label="Elapsed days"></label>
+      <div id="epicentres"></div>
+      <div class="labLegend"><span class="orange">● <span data-i18n="lab.first"></span></span><span class="aqua">● <span data-i18n="lab.rest"></span></span><span>✦ <span data-i18n="lab.large"></span></span></div>
+      <p class="labSmall"><span data-i18n="lab.scope"></span></p>
+      <details><summary><span data-i18n="lab.ledger"></span></summary><div id="ledger" class="labScroll"></div></details>
+    </section>
+    <section class="labBlock">
+      <div class="labKicker">Kathmandu Valley · 100 Hz</div>
+      <h2><span data-i18n="lab.motion"></span></h2>
+      <p><span data-i18n="lab.data"></span></p>
+      <label class="labEvent"><span data-i18n="lab.select"></span><select id="record"></select></label>
+      <div id="signals"></div>
+      <p class="labSmall"><span data-i18n="lab.envelope"></span></p>
+      <h3><span data-i18n="lab.rock"></span></h3>
+      <p><span data-i18n="lab.ratio"></span></p>
+      <div class="labScroll" id="stationTest"></div>
+      <p id="motionResult"></p>
+      <p class="labSmall"><span data-i18n="lab.warn"></span></p>
+    </section>
+    <section class="labBlock">
+      <h2><span data-i18n="lab.methods"></span></h2>
+      <p><span data-i18n="lab.archive"></span></p>
+      <details open><summary><span data-i18n="lab.formula"></span></summary>
+        <code>λ(t) = K / (t + 0.05)ᵖ</code>
+        <p><span data-i18n="lab.parameters"></span></p>
+        <p><span data-i18n="lab.uncertainty"></span></p>
+      </details>
+      <details><summary><span data-i18n="lab.files"></span></summary>
+        <p><span data-i18n="lab.headers"></span></p>
+        <code>events [id, UTC ms, M, scale, lon, lat, depth km]<br>traces [YYMMDDhhmm, station, N, E, U (cm/s²), D5–95 s, envelope %, filename]<br>shaking [event, station, lon, lat, PGA %g, PGV cm/s]</code>
+      </details>
+      <ul>
+        <li><a href="https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&amp;starttime=2015-04-25T06:11:24&amp;endtime=2015-07-24T06:11:26&amp;latitude=28.2305&amp;longitude=84.7314&amp;maxradiuskm=250&amp;orderby=time-asc&amp;eventtype=earthquake">USGS ComCat · GeoJSON ↗</a> · <a href="https://earthquake.usgs.gov/data/oaf/background.php">USGS · Aftershock forecasting ↗</a></li>
+        <li><a href="https://earthquake.usgs.gov/earthquakes/eventpage/us20002ejl">USGS · 12 May 2015 · Mw 7.3 ↗</a></li>
+        <li><a href="https://doi.org/10.1186/s40623-016-0383-7">Takai et al. (2016) · Earth, Planets and Space 68, 10 ↗</a></li>
+        <li><a href="https://doi.org/10.1038/s41597-022-01634-6">Shigefuji et al. (2022) · Scientific Data 9, 513 ↗</a> · <a href="https://doi.org/10.6084/m9.figshare.19809052">Figshare v2 ↗</a> · <a href="https://ndownloader.figshare.com/files/36721743">104 × 3 · ZIP ↓</a></li>
+        <li><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 ↗</a> · <span data-i18n="lab.derived"></span></li>
+        <li><a href="https://github.com/eq-sentry-nepal/eqsentry/blob/main/scripts/gorkha.mjs"><span data-i18n="lab.source"></span> ↗</a> · Natural Earth 1:10m</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/lab.js"></script>
+</body></html>
