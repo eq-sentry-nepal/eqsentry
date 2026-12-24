@@ -580,7 +580,7 @@ if (typeof document !== "undefined")
           a.train +
           " reports in the first " +
           fit +
-          " days (shaded). Scores cover days " +
+          (fit === 1 ? " day" : " days") + " (shaded). Scores cover days " +
           (fit + 1) +
           "–" +
           days +
@@ -606,7 +606,12 @@ if (typeof document !== "undefined")
         col(tr("Constant rate", "स्थिर दर"), a.flat) +
         ($("update").checked ? col(replayName(), a.update) : "");
       const jump = a.sample.filter((e) => time(e) >= a.t2 && time(e) < a.t2 + 1).length;
+      const position = a.observed > interval[1] ? tr("above","माथि") :
+        a.observed < interval[0] ? tr("below","तल") : tr("inside","भित्र");
       $("result").textContent = tr(
+        "The observed count was " + position + " the simulated range. ",
+        "वास्तविक सङ्ख्या सिमुलेसनको दायरा" + (position === "भित्र" ? "भित्र" : "भन्दा " + position) + " थियो। "
+      ) + tr(
         "In the 24 hours starting with the May 12 shock, USGS recorded " +
           jump +
           " qualifying events, including that shock. The first model expected " +

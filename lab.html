@@ -22,9 +22,9 @@
         "lab.loading": "Reading the observation archive…",
         "lab.threshold": "Magnitude",
         "lab.all": "All reports",
-        "lab.fit": "Fit period",
+        "lab.fit": "Fit days",
         "lab.period": "Total days",
-        "lab.power": "Decay exponent",
+        "lab.power": "Decay exponent p",
         "lab.reset": "Reset",
         "lab.test": "Aftershock backtest",
         "lab.csv": "Daily results",
@@ -54,7 +54,7 @@
         "lab.ratio": "Use Kirtipur (KTP) as the measured rock reference. For each other site, multiply its reference peak by the median site-to-rock ratio from all other earthquakes. The selected event is excluded from those ratios. This retrospective estimate needs an actual KTP reading.",
         "lab.warn": "Raw peaks may include noise or overlapping events. The mainshock is a difficult test because shaking can change how sediments respond. These values are unsuitable for structural design or alerts.",
         "lab.methods": "Methods and source data",
-        "lab.archive": "The archive contains 277 USGS events from the mainshock through 90 days, within 250 km. Time windows start at the origin and exclude the right endpoint. Magnitudes retain USGS scales including mb and Mww. The mainshock sets time zero and is excluded from counts.",
+        "lab.archive": "The 24 December 2026 snapshot contains 277 USGS events from the mainshock through 90 days, within 250 km. Time windows start at the origin and exclude the right endpoint. Magnitudes retain USGS scales including mb and Mww. The mainshock sets time zero and is excluded from counts.",
         "lab.formula": "Rate model and uncertainty",
         "lab.parameters": "Elapsed time is in days. K makes the integral over the fit window equal its observed count. The default p is 1. The constant baseline uses the same training count per day. The May 12 replay scales a second rate by 10^(7.3 − 7.8). These are experimental choices.",
         "lab.uncertainty": "The range uses 2,000 seeded Poisson simulations of test totals. It assumes a fixed rate curve and omits uncertainty in parameters, catalogue completeness and secondary triggering. Daily Poisson deviance penalizes surprises on low-rate days. This is a retrospective experiment with a revised catalogue, not a live forecast.",
@@ -74,7 +74,7 @@
         "lab.all": "सबै घटना",
         "lab.fit": "सुरुका दिन",
         "lab.period": "कुल दिन",
-        "lab.power": "क्षय घाताङ्क",
+        "lab.power": "क्षय घाताङ्क p",
         "lab.reset": "रिसेट",
         "lab.test": "परकम्प मोडेल परीक्षण",
         "lab.csv": "दैनिक नतिजा",
@@ -104,7 +104,7 @@
         "lab.ratio": "कीर्तिपुर (KTP) को चट्टानी स्थानको मापनलाई आधार मानिन्छ। छानिएको भूकम्प बाहेकका घटनाबाट प्रत्येक स्थान र KTP बीचको उच्चतम त्वरण अनुपातको मध्यिका लिएर KTP को मापनसँग गुणन गरिन्छ। यो गणनाका लागि KTP को वास्तविक मापन चाहिन्छ।",
         "lab.warn": "रेकर्डमा आवाज वा अन्य धक्काहरू मिसिन सक्छन्। ठूलो कम्पनमा माटोको प्रतिक्रिया बदलिन सक्छ। यी मान संरचना डिजाइन वा चेतावनीका लागि उपयुक्त छैनन्।",
         "lab.methods": "विधि र स्रोत",
-        "lab.archive": "अभिलेखमा मुख्य धक्कादेखि ९० दिनसम्म २५० किमिभित्रका २७७ USGS घटना छन्। अन्तिम समय समावेश हुँदैन। mb र Mww लगायत मूल म्याग्निच्युड राखिएका छन्। मुख्य धक्का शून्य समय हो र गणनामा समावेश छैन।",
+        "lab.archive": "२४ डिसेम्बर २०२६ को अभिलेखमा मुख्य धक्कादेखि ९० दिनसम्म २५० किमिभित्रका २७७ USGS घटना छन्। अन्तिम समय समावेश हुँदैन। mb र Mww लगायत मूल म्याग्निच्युड राखिएका छन्। मुख्य धक्का शून्य समय हो र गणनामा समावेश छैन।",
         "lab.formula": "दर मोडेल र अनिश्चितता",
         "lab.parameters": "समय दिनमा छ। K ले प्रारम्भिक अवधिमा दरको समाकलनलाई वास्तविक सङ्ख्यासँग मिलाउँछ। पूर्वनिर्धारित p को मान १ हो। स्थिर मोडेलले प्रारम्भिक दैनिक औसत लिन्छ। मे १२ पछिको दोस्रो दरमा १०^(७.३ − ७.८) गुणन गरिन्छ। यी प्रयोगका लागि छानिएका मान हुन्।",
         "lab.uncertainty": "दायरा परीक्षण अवधिका २,००० पोइसन सिमुलेसनबाट निकालिन्छ। निश्चित दर मानिएकाले प्यारामिटर, सूचीको पूर्णता र थप धक्काले ल्याउने अनिश्चितता समेटिएको छैन। दैनिक पोइसन विचलनले अनुमानित दर कम हुँदा अप्रत्याशित घटनालाई बढी भार दिन्छ। यो संशोधित सूचीमा आधारित ऐतिहासिक परीक्षण हो।",
@@ -137,10 +137,10 @@
   <noscript>Enable JavaScript to run this study.</noscript>
   <div id="study" hidden>
     <form id="settings">
-      <label><span data-i18n="lab.threshold"></span><select id="minMag"><option value="0"><span data-i18n="lab.all"></span></option><option value="4">M4.0+</option><option value="4.5" selected>M4.5+</option><option value="5">M5.0+</option></select></label>
+      <label><span data-i18n="lab.threshold"></span><select id="minMag"><option value="0" data-i18n="lab.all"></option><option value="4">M4.0+</option><option value="4.5" selected>M4.5+</option><option value="5">M5.0+</option></select></label>
       <label><span data-i18n="lab.fit"></span><select id="fit"><option>1</option><option>3</option><option selected>7</option><option>14</option></select></label>
       <label><span data-i18n="lab.period"></span><select id="days"><option selected>30</option><option>60</option><option>90</option></select></label>
-      <label><span data-i18n="lab.power"></span> p<select id="decay"><option>0.8</option><option selected>1.0</option><option>1.2</option><option>1.4</option></select></label>
+      <label><span data-i18n="lab.power"></span><select id="decay"><option>0.8</option><option selected>1.0</option><option>1.2</option><option>1.4</option></select></label>
       <button type="reset"><span data-i18n="lab.reset"></span></button>
     </form>
     <section class="labBlock">
@@ -199,8 +199,9 @@
       </details>
       <ul>
         <li><a href="https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&amp;starttime=2015-04-25T06:11:24&amp;endtime=2015-07-24T06:11:26&amp;latitude=28.2305&amp;longitude=84.7314&amp;maxradiuskm=250&amp;orderby=time-asc&amp;eventtype=earthquake">USGS ComCat · GeoJSON ↗</a> · <a href="https://earthquake.usgs.gov/data/oaf/background.php">USGS · Aftershock forecasting ↗</a></li>
+        <li><a href="https://earthquake.usgs.gov/earthquakes/eventpage/us20002ejl">USGS · 12 May 2015 · Mw 7.3 ↗</a></li>
         <li><a href="https://doi.org/10.1186/s40623-016-0383-7">Takai et al. (2016) · Earth, Planets and Space 68, 10 ↗</a></li>
-        <li><a href="https://doi.org/10.1038/s41597-022-01634-6">Shigefuji et al. (2022) · Scientific Data 9, 513 ↗</a> · <a href="https://doi.org/10.6084/m9.figshare.19809052">Figshare v2 ↗</a></li>
+        <li><a href="https://doi.org/10.1038/s41597-022-01634-6">Shigefuji et al. (2022) · Scientific Data 9, 513 ↗</a> · <a href="https://doi.org/10.6084/m9.figshare.19809052">Figshare v2 ↗</a> · <a href="https://ndownloader.figshare.com/files/36721743">104 × 3 · ZIP ↓</a></li>
         <li><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 ↗</a> · <span data-i18n="lab.derived"></span></li>
         <li><a href="https://github.com/eq-sentry-nepal/eqsentry/blob/main/scripts/gorkha.mjs"><span data-i18n="lab.source"></span> ↗</a> · Natural Earth 1:10m</li>
       </ul>
