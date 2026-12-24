@@ -1,19 +1,19 @@
-/* Gorkha 2015 | historical model comparisons. Times in elapsed days.
+/* Nepal 1980–2023 | historical model comparisons. Times in elapsed days.
    A/B see only prior catalogue rows. C is a later, retrospective inversion. */
 (function (scope) {
   "use strict";
   const day = 86400000, rad = Math.PI / 180, origin = [84.7314, 28.2305];
-  const east = 111.2 * Math.cos(origin[1] * rad);
-  const xy = (lon, lat) => [(lon-origin[0])*east, (lat-origin[1])*111.2];
+  const eastAt = lat => 111.2 * Math.cos(lat * rad);
+  const xy = (lon, lat, center=origin) => [(lon-center[0])*eastAt(center[1]), (lat-center[1])*111.2];
   const sum = a => a.reduce((x,y) => x+y, 0);
   const mean = a => sum(a)/a.length;
   const dot = (x,y) => x[0]*y[0]+x[1]*y[1]+x[2]*y[2];
   const dist = (a,b) => (a[0]-b[0])**2+(a[1]-b[1])**2;
   const range = n => Array.from({length:n}, (_,i)=>i);
-  function catalogue(rows) {
-    const t = rows.find(r=>r[0]==="us20002926")[1];
+  function catalogue(rows,id="us20002926") {
+    const main = rows.find(r=>r[0]===id), t=main[1], center=main.slice(4,6);
     return rows.filter(r=>r[2]>=4.5 && r[1]>=t && r[1]<t+90*day)
-      .map(r=>({id:r[0],t:(r[1]-t)/day,date:r[1],m:r[2],pos:xy(r[4],r[5]),z:r[6]}))
+      .map(r=>({id:r[0],t:(r[1]-t)/day,date:r[1],m:r[2],pos:xy(r[4],r[5],center),z:r[6],lon:r[4],lat:r[5]}))
       .sort((a,b)=>a.t-b.t);
   }
   const cells = [];
@@ -69,8 +69,8 @@
   }
 
   // Two separate LOD comparisons. Estimate scalers on the training slice only.
-  function slow({rotation:{years},counts}) {
-    const data=range(38).map(i=>{
+  function slow({rotation:{years},counts},last=2014) {
+    const data=range(last-1977+1).map(i=>{
       const year=1977+i;
       return {year,x:mean([1,2,3].map(j=>years[year-j])),y:counts[year]};
     });
@@ -78,14 +78,18 @@
     const slope=sum(fit.map(r=>(r.y-base)*(r.x-x)))/sum(fit.map(r=>(r.x-x)**2));
     return data.slice(23).map(r=>({...r,base,plus:Math.max(0,base+slope*(r.x-x))}));
   }
-  function daily(seq,{rotation:{first,daily:lod}}) {
+  function dayRows(seq,{rotation:{first,daily:lod}}) {
     const i0=Math.floor((seq[0].date-Date.parse(first))/day);
     const counts=range(90).map(()=>0);
     for (const e of seq) if(e.t>0)counts[Math.floor(e.t)]++;
     const rows=range(89).map(i=>({
       d:i+1,y:+(counts[i+1]>0),features:[Math.log(i+1),Math.log1p(counts[i]),lod[i0+i]-lod[i0+i-1]]
     }));
-    const train=rows.slice(0,13);
+    return rows;
+  }
+  function daily(seq,drivers,calibration) {
+    const rows=dayRows(seq,drivers);
+    const train=(calibration||rows).slice(0,13);
     function logistic(k) {
       const center=range(k).map(j=>mean(train.map(r=>r.features[j])));
       const scale=center.map((v,j)=>Math.sqrt(mean(train.map(r=>(r.features[j]-v)**2)))||1);
@@ -155,7 +159,31 @@
     return {points,values,inside,total:later.length,hits:inside.filter(e=>top.has(e.i)).length};
   }
   const loading = coupling => 30e9*coupling*0.0178/100000/1000;
-  scope.GorkhaTrials={catalogue,cells,forecast,weeks,daily,slow,stress,loading};
+  // A regional test whose later start falls inside another test's 90-day,
+  // 250 km window is retained for inspection but excluded from pooled scores.
+  function comparisons(archive,drivers,extra) {
+    const reference=catalogue(archive.events);
+    const training=dayRows(reference,drivers).slice(0,13);
+    const studies=extra.sequences.map((item,i)=>{
+      const seq=catalogue(item.rows,item.rows[0][0]);
+      const overlap=extra.sequences.slice(0,i).some(earlier=>
+        earlier.rows.some(row=>row[0]===seq[0].id));
+      return {seq,runs:weeks(seq),days:daily(seq,item,training),overlap};
+    });
+    const rows=studies.filter(s=>!s.overlap);
+    const annual=slow({rotation:{years:{...drivers.rotation.years,...extra.years}},
+      counts:{...drivers.counts,...extra.counts}},2025).filter(r=>r.year>2014);
+    return {studies,pooled:rows.flatMap(r=>r.runs),dailyTest:rows.flatMap(r=>r.days),annual};
+  }
+  const metric=(runs,i,j,k)=>mean(runs.map(w=>w.targets[j].scores[i][k]));
+  const frequency=(runs,j)=>runs.filter(w=>w.targets[j].hit).length;
+  const error=(rows,k)=>mean(rows.map(r=>Math.abs(r.y-r[k])**(r.year?1:2)));
+  function offset(w,i,j){
+    const {grid}=w.models[i],e=w.targets[j].hit;
+    if(!e||!i)return null;
+    return Math.sqrt(dist(e.pos,cells[grid.indexOf(Math.max(...grid))]));
+  }
+  scope.GorkhaTrials={comparisons,weeklyCSV,error,metric,offset,frequency,catalogue,cells,forecast,weeks,daily,slow,stress,loading};
   if(typeof document==="undefined")return;
   const el=id=>document.getElementById(id);
   const tr=(en,ne)=>window.EQ.getLang()==="ne"?ne:en;
@@ -167,7 +195,7 @@
   const p=s=>'<p>'+s+'</p>';
   const link=(url,s)=>'<a href="'+url+'">'+s+' ↗</a>';
   const names=()=>[tr('Constant','स्थिर'),tr('Omori + clusters','ओमोरी + समूह'),tr('ETAS-style','ETAS शैली')];
-  const state={week:1,model:1,variant:0,depth:1,core:1,layer:0,coupling:1,yaw:15};
+  const state={study:4,week:0,model:1,variant:0,depth:1,core:1,layer:0,coupling:1,yaw:15};
   function renderWeeks(seq,runs){
     const {models,targets,cut}=runs[state.week], model=models[state.model];
     const peak=model.grid.indexOf(Math.max(...model.grid)), pos=cells[peak];
@@ -182,11 +210,11 @@
         p('<span class="orange">'+tr('Observed','अवलोकन')+'</span> · '+obs)+
         p(count+'/11 '+tr('weeks with events','साता घटना भएका'))+'</div>';
     });
-    const agg=(i,j,key)=>mean(runs.map(r=>r.targets[j].scores[i][key])).toFixed(3);
+    const agg=(i,j,key)=>metric(runs,i,j,key).toFixed(j===1&&key==='brier'?6:3);
     el("weekResults").innerHTML=`<div class="trialGrid"><div class="trialMap">
       <canvas width="800" height="710" id="trialDensity" role="img" aria-label="${tr('Spatial weights for the next event','अर्को घटनाका लागि स्थानगत भार')}"></canvas>
       <div class="trialCaption">${tr('Brighter cells have more weight. White ring marks the peak, orange marks A and a violet diamond marks B.','उज्यालो कोषमा बढी भार छ। सेतो घेरा उच्चतम, सुन्तला A र बैजनी हीरा B।')}<br>
-      ${state.model?tr('Peak','शिखर')+' '+(origin[1]+pos[1]/111.2).toFixed(2)+'° N · '+(origin[0]+pos[0]/east).toFixed(2)+'° E':tr('Equal weights, no unique peak','समान भार, एकल शिखर छैन')}</div>
+      ${state.model?tr('Peak','शिखर')+' '+(seq[0].lat+pos[1]/111.2).toFixed(2)+'° N · '+(seq[0].lon+pos[0]/eastAt(seq[0].lat)).toFixed(2)+'° E':tr('Equal weights, no unique peak','समान भार, एकल शिखर छैन')}</div>
       </div><div class="trialCards">${cards.join('')}</div></div>`;
     const ctx=el("trialDensity").getContext('2d');
     ctx.scale(2,2);ctx.translate(200,177);
@@ -279,45 +307,125 @@
       <text x="12" y="112">${annual?'2000':'D14'}</text><text x="330" text-anchor="end" y="112">${annual?'2014':'D89'}</text></svg>
       ${p(description)}</div>`;
   }
+  function comparisonPanel(group,all) {
+    const t=tr, {pooled,dailyTest,annual}=group;
+    const km=pooled.map(w=>offset(w,1,0)).filter(Number.isFinite).sort((a,b)=>a-b);
+    const median=mean([km[Math.floor((km.length-1)/2)],km[Math.floor(km.length/2)]]);
+    const after=group.studies.filter(s=>!s.overlap&&s.seq[0].date>all.at(-1).seq[0].date).flatMap(s=>s.days);
+    const row=(name,cases)=>'<tr><td>'+name+'</td><td>'+frequency(cases,0)+'/11</td>'+
+      names().map((_,i)=>'<td>'+metric(cases,i,0,'brier').toFixed(3)+'</td>').join('')+'</tr>';
+    const pair=(label,rows)=>'<tr><td>'+label+'</td><td>'+rows.length+'</td><td>'+error(rows,'base').toFixed(3)+
+      '</td><td>'+error(rows,'plus').toFixed(3)+'</td></tr>';
+    return `<section class="labBlock" id="compare">
+      <div class="labKicker">${t('Historical validation','ऐतिहासिक परीक्षण')} / 1980 – 2023</div>
+      <div class="labTitle"><h2>${t('How well did the models work across Nepal?','गोरखाका मोडेल अन्यत्र कति प्रभावकारी भए?')}</h2>
+        <button id="allCsv">${t('All weeks','सबै साता')} ↓ CSV</button></div>
+      ${p(t('We replayed six other earthquakes with the same equations. Five sequences contribute to the scores below. Jajarkot falls inside the 2023 Bajhang study window and is shown separately.','उही समीकरणले अरू छ भूकम्प परीक्षण गरियो। तल पाँचको नतिजा छ। जाजरकोट २०२३ को बझाङ अध्ययनमा पर्ने भएकाले छुट्टै देखाइएको छ।'))}
+      <div class="labStats">
+        <div>${t('Test weeks','परीक्षण साता')}<b>${pooled.length}</b></div>
+        <div>${t('Weeks with M4.5+','M4.5+ भएका साता')}<b>${frequency(pooled,0)}</b></div>
+        <div>${t('Weeks with M6+','M6+ भएका साता')}<b>${frequency(pooled,1)}</b></div>
+        <div>${t('Omori median miss','ओमोरी मध्य त्रुटि')}<b>${Math.round(median)} km</b></div>
+      </div>
+      <div class="labScroll"><table class="trialTable"><thead><tr><th>${t('Model','मोडेल')}</th><th>M4.5+ Brier</th>
+        <th>M4.5+ ${t('Log loss','लग हानि')}</th><th>M6+ Brier</th></tr></thead><tbody>
+        ${names().map((s,i)=>'<tr><td>'+s+'</td><td>'+metric(pooled,i,0,'brier').toFixed(3)+'</td><td>'+
+          metric(pooled,i,0,'loss').toFixed(3)+'</td><td>'+metric(pooled,i,1,'brier').toFixed(6)+'</td></tr>').join('')}
+        </tbody></table></div>
+      ${p(t('Lower scores are better. Omori had the lowest average error for M4.5+, but its peak was 5 to 237 km from the first recorded epicentre in the 12 active weeks. With zero M6+ weeks, we cannot judge detection of large events.','सानो अङ्क राम्रो हो। M4.5+ मा ओमोरीको औसत त्रुटि सबैभन्दा कम भए पनि १२ सक्रिय सातामा यसको शिखर पहिलो अधिकेन्द्रबाट ५ देखि २३७ किमि टाढा थियो। M6+ घटना नभएकाले ठूला घटना पत्ता लगाउने क्षमता जाँच्न सकिँदैन।'))}
+      <h3>${t('Which weeks had an M4.5+ event?','कुन सातामा M4.5+ घटना भयो?')}</h3>
+      ${p(t('Choose a week to open its forecast and the first event. Orange dots show active weeks. Dashes show quiet weeks. Each row starts seven days after its mainshock.','अनुमान र पहिलो घटना हेर्न साता छान्नुहोस्। सुन्तला थोप्ला सक्रिय र धर्का शान्त साता हुन्। हरेक पङ्क्ति मुख्य धक्काको सात दिनपछि सुरु हुन्छ।'))}
+      <div class="seqList">${all.map(({runs,label,overlap},k)=>`<div class="seqLine">
+        <span>${label}${overlap?' *':''}</span><div>${runs.map(({cut,targets},w)=>{
+          const hit=targets[0].hit;
+          const tip=label+' · '+t('Day ','दिन ')+cut+' · '+(hit?'M'+hit.m:t('None','शून्य'));
+          return '<button aria-label="'+tip+'" title="'+tip+'" data-study="'+k+'" data-week="'+w+'" class="'+(hit?'activeWeek':'')+'">'+(hit?'●':'–')+'</button>';
+        }).join('')}</div></div>`).join('')}</div>
+      <p class="labSmall">* ${t('Overlapping follow-up. Gorkha is the original reference. Both are excluded from the pooled results.','अवधि दोहोरिएको। गोरखा मूल अध्ययन हो। यी दुवैलाई संयुक्त नतिजामा राखिएको छैन।')}</p>
+      ${details(t('Brier scores by earthquake · M4.5+','भूकम्पअनुसार ब्रायर अङ्क · M4.5+'),
+        '<div class="labScroll"><table class="trialTable"><thead><tr><th>'+t('Earthquake','भूकम्प')+'</th><th>'+t('Active','सक्रिय')+'</th>'+
+        names().map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+all.map(s=>row(s.label,s.runs)).join('')+'</tbody></table></div>'+
+        p(t('The constant model beat Omori in Udayapur. A low error for Jajarkot reflects 11 quiet test weeks.','उदयपुरमा स्थिर मोडेल ओमोरीभन्दा राम्रो रह्यो। जाजरकोटका सबै ११ परीक्षण साता शान्त थिए।')))}
+      ${details(t('Earth rotation across sequences','अन्य भूकम्पमा पृथ्वीको घूर्णन'),
+        p(t('Adding daily changes in length of day (LOD) raised the error in every new sequence. The longer regional comparison went the other way. These outcomes have different units.','दिनको लम्बाइ (LOD) को दैनिक परिवर्तन थप्दा सबै नयाँ शृङ्खलामा त्रुटि बढ्यो। क्षेत्रीय वार्षिक परीक्षणमा घट्यो। यी त्रुटिका एकाइ फरक छन्।'))+
+        '<div class="labScroll"><table class="trialTable"><thead><tr><th>'+t('Test','परीक्षण')+'</th><th>N</th><th>'+t('Baseline','आधार')+'</th><th>+ LOD</th></tr></thead><tbody>'+
+        pair(t('Daily Brier · pooled','दैनिक ब्रायर · संयुक्त'),dailyTest)+pair(t('Daily · after 2015 only','दैनिक · २०१५ पछि मात्र'),after)+
+        all.slice(0,-1).map(s=>pair(s.label,s.days)).join('')+pair(t('Annual MAE · 2015–25','वार्षिक त्रुटि · २०१५–२५'),annual)+'</tbody></table></div>'+
+        p(t('The daily model keeps the Gorkha coefficients and scaling fixed. Days 14–89 are scored. The older sequences are retrospective transfers. The post-2015 subset uses Doti and Bajhang. Daily Brier scores cover M4.5+ activity. Annual mean absolute error uses the original 1977–99 fit and 11 more years of regional counts. Neither test establishes a physical cause.','दैनिक मोडेलमा गोरखाको गुणाङ्क र मापन उही छन्। दिन १४–८९ को परीक्षण छ। पहिलाका शृङ्खला विगतको तुलना मात्र हुन्। २०१५ पछिका डोटी र बझाङ पनि छुट्टै देखाइएका छन्। वार्षिक मोडेलमा १९७७–९९ कै गुणाङ्कले थप ११ वर्षको क्षेत्रीय सङ्ख्या जाँचिएको छ।'))+
+        '<button id="rotationCsv">'+t('Rotation tests','घूर्णन परीक्षण')+' ↓ CSV</button>')}
+      ${details(t('Study design, data and exclusions','विधि, तथ्याङ्क र सीमा'),
+        p(t('These are selected case studies with at least one M4.5+ report during the first week. The original equations require that history. Each replay recentres the same grid on its own mainshock. Weekly rates update only with previous events. No thresholds, smoothing scales, decay constants or model weights were tuned.','पहिलो सातामा कम्तीमा एक M4.5+ घटना भएका उदाहरण छानिएका छन्। मूल समीकरणलाई त्यो इतिहास चाहिन्छ। उही ग्रिड मुख्य धक्कामा केन्द्रित छ। साप्ताहिक दर अघिल्ला घटनाबाट मात्र अद्यावधिक हुन्छ। सीमा, समतलीकरण, क्षय स्थिराङ्क र भार परिवर्तन गरिएका छैनन्।'))+
+        p(t('USGS reports within 250 km include cross-border events and unrelated earthquakes. Reporting and magnitude scales vary over time. Pooled scores weight each week equally. The fault experiment requires a separate rupture reconstruction for each earthquake, so C remains specific to Gorkha.','२५० किमिभित्र USGS का सीमापार र असम्बन्धित घटना पनि पर्छन्। अभिलेख र मापन विधि समयसँगै फरक छन्। संयुक्त अङ्कमा हरेक साताको बराबर भार छ। भ्रंश प्रयोगमा छुट्टाछुट्टै विस्थापन मोडेल चाहिने भएकाले C गोरखामा सीमित छ।'))+
+        link('data/nepal-replays.json','USGS + IERS · JSON')+' · '+link('https://maia.usno.navy.mil/products/bulletin-a.htm','IERS / USNO'))}
+      </section>`;
+  }
+  function download(name,lines) {
+    const anchor=document.createElement('a');
+    anchor.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
+    anchor.download=name;
+    anchor.click();
+    setTimeout(()=>URL.revokeObjectURL(anchor.href),5000);
+  }
+  function weeklyCSV(items) {
+    const csv=['mainshock_id,sample,start_UTC,threshold,model_id,p_event,p_none,first_id,first_m,first_UTC,lat,lon,peak_miss_km,brier,joint_nll,observed_cell_given_event'];
+    items.forEach(({seq,runs,sample})=>runs.forEach(r=>r.targets.forEach(({m,scores,hit,index},j)=>scores.forEach((score,i)=>{
+      csv.push([seq[0].id,sample,new Date(seq[0].date+day*r.cut).toISOString(),m,['constant','omori','etas_style'][i],
+        score.p,1-score.p,hit?.id,hit?.m,hit&&new Date(hit.date).toISOString(),hit?.lat,hit?.lon,
+        offset(r,i,j),score.brier,score.loss,r.models[i].grid[index]].join(','));
+    }))));
+    return csv;
+  }
   async function init(){
-    const [archive,d]=await Promise.all(['gorkha','drivers'].map(async id=>{
+    const [archive,d,extra]=await Promise.all(['gorkha','drivers','nepal-replays'].map(async id=>{
       const r=await fetch('data/'+id+'.json');
       if(!r.ok)throw Error('Archive unavailable');
       return r.json();
     }));
     const seq=catalogue(archive.events),runs=weeks(seq),a=slow(d),b=daily(seq,d);
-    const starts=runs.map(({cut})=>date(seq[0].date+cut*day)+' → '+date(seq[0].date+(cut+7)*day));
+    const group=comparisons(archive,d,extra);
+    if(location.hash==='#replay'){state.study=6;state.week=1}
     function render(){
       const t=tr;
+      const all=group.studies.map((s,i)=>({
+        ...s,label:t(extra.sequences[i].name,extra.sequences[i].ne)+' '+new Date(s.seq[0].date).getUTCFullYear(),
+        sample:s.overlap?'overlap':'pool'
+      }));
+      all.push({seq,runs,days:b,label:t('Gorkha 2015','गोरखा 2015'),sample:'reference'});
       el('experiments').innerHTML=`
       <nav class="trialNav">
+        <a href="#compare">${t('Nepal comparison','नेपाल तुलना')}</a>
         <a href="#replay">A + B · ${t('Weekly replay','साप्ताहिक परीक्षण')}</a>
         <a href="#transfer">C · ${t('Fault stress','भ्रंश तनाव')}</a>
         <a href="#rotation">${t('Earth rotation','पृथ्वीको घूर्णन')}</a>
         <a href="#originalStudy">${t('Counts & waveforms','सङ्ख्या र तरङ्ग')} ↓</a>
       </nav>
+      ${comparisonPanel(group,all)}
       <section class="labBlock" id="replay">
-        <div class="labKicker">A + B / ${t('Historical replay','ऐतिहासिक परीक्षण')} · 2015</div>
+        <div class="labKicker">A + B / ${t('Historical replay','ऐतिहासिक परीक्षण')}</div>
         <div class="labTitle"><h2>${t('Where was the next earthquake?','अर्को भूकम्प कहाँ गयो?')}</h2>
         <button id="trialCsv">↓ CSV</button></div>
         ${p(t('Each model uses only earlier events. Compare the chance of at least one event in seven days with the first one recorded at each threshold. These are historical experiments only.','हरेक मोडेलले अघिल्ला घटना मात्र लिन्छ। सात दिनमा कम्तीमा एक घटना हुने सम्भावना र प्रत्येक स्तरमा देखिएको पहिलो घटना तुलना गर्नुहोस्। यो ऐतिहासिक प्रयोग मात्र हो।'))}
-        <div class="trialSet">${select('week',t('Window · MM-DD, 06:11 UTC','अवधि · महिना-दिन, 06:11 UTC'),starts,state.week)}
+        <div class="trialSet">
+        ${select('studyPick',t('Earthquake','भूकम्प'),all.map(s=>s.label),state.study)}
+        ${select('week',t('Window · MM-DD UTC','अवधि · महिना-दिन UTC'),[],state.week)}
         ${select('model',t('Model','मोडेल'),names(),state.model)}</div>
+        <p class="labSmall" id="caseSource" aria-live="polite"></p>
         <div id="weekResults" aria-live="polite"></div>
         ${p(t('Black dots show prior events. The map shows the location distribution if an event occurs. Both thresholds share it because magnitude is assumed independent of location.','काला बिन्दु अघिल्ला घटना हुन्। घटना भएमा स्थानको वितरण देखाइएको छ। परिमाण र स्थान स्वतन्त्र मानिएकाले दुवै स्तरमा नक्सा समान छ।'))}
         <h3>${t('All 11 test weeks','सबै ११ परीक्षण साता')}</h3>
         <div class="labScroll"><table class="trialTable"><thead><tr><th>${t('Model','मोडेल')}</th>
           <th>A · Brier</th><th>A · ${t('Log loss','लग हानि')}</th><th>B · Brier</th><th>B · ${t('Log loss','लग हानि')}</th>
         </tr></thead><tbody id="trialRows"></tbody></table></div>
-        ${p(t('Lower is better. Brier scores the chance of any event. Log loss scores the first 10 km cell or no event. Only one week contained M6+ events. Always choosing no M6+ gives a Brier score of 0.091.','सानो अङ्क राम्रो हो। ब्रायरले घटना हुने सम्भावना र लग हानिले पहिलो १० किमि कोष वा शून्य घटना जाँच्छ। एक मात्र सातामा M6+ थियो। सधैँ M6+ हुँदैन भन्दा ब्रायर ०.०९१ हुन्छ।'))}
+        ${p(t('Lower is better. Brier scores the chance of any event. Log loss scores the first 10 km cell or no event.','सानो अङ्क राम्रो हो। ब्रायरले घटना हुने सम्भावना र लग हानिले पहिलो १० किमि कोष वा शून्य घटना जाँच्छ।'))}
+        <p id="caseLimits"></p>
         ${details(t('Equations and replay rules','समीकरण र नियम'),
           p(t('Start on day 7. Advance by seven days through day 84, excluding the final partial week. Count N earlier M4.5+ aftershocks. Use a local flat grid within 250 km. Positions snap to the nearest centre. Rates use a Poisson approximation and Gutenberg–Richter b = 1.','दिन ७ देखि ८४ सम्म पूरा साता लिइन्छ। N अघिका M4.5+ परकम्प हुन्। २५० किमि भित्रको समतल ग्रिडमा नजिकको केन्द्र लिइन्छ। पोइसन र गुटेनबर्ग–रिक्टर b = 1 मानिन्छ।'))+
           '<code>P(M ≥ m) = 1 − exp(−μ × 10^(4.5 − m))<br>F(t) = ln(1 + t/0.05), D(t) = F(t + 7) − F(t)<br>μ₀ = 7N/t &nbsp; · &nbsp; μ₁ = N D(t)/F(t)<br>μ₂ = N Σ wᵢD(ageᵢ) / Σ wᵢF(ageᵢ), wᵢ = 10^[0.5(Mᵢ − 4.5)]</code>'+
           p(t('Constant uses equal cells. Omori gives equal weight to prior aftershocks. The ETAS approximation includes the mainshock and weights each source by wᵢD. It omits future generations within the week. Both use normalized 25 km Gaussian kernels and a 2% uniform floor. Catalogue revisions and missed small events can bias this replay.','स्थिर मोडेलमा सबै कोष बराबर छन्। ओमोरीमा अघिका परकम्प बराबर र ETAS शैलीमा मुख्य धक्का सहित wᵢD भार छ। साताभित्र थप पुस्ता गणना हुँदैन। दुवैमा २५ किमि गाउसियन र २% समान भार छ। छुटेका घटना र संशोधनले असर पर्न सक्छ।')))}
       </section>
       <section class="labBlock" id="transfer">
-        <div class="labKicker">C / ${t('Retrospective only','घटनापछिको विश्लेषण मात्र')}</div>
-        <h2>${t('Slip and stress on the Main Himalayan Thrust','मुख्य हिमाली थ्रस्टमा विस्थापन र तनाव')}</h2>
+        <div class="labKicker">C / Gorkha 2015 · ${t('Retrospective only','घटनापछिको विश्लेषण मात्र')}</div>
+        <h2>${t('Gorkha slip and stress on the Main Himalayan Thrust','गोरखा · मुख्य हिमाली थ्रस्टमा विस्थापन र तनाव')}</h2>
         ${p(t('Switch between three satellite reconstructions of the same rupture. The 3D view compares inferred slip and a simplified Coulomb stress change with the later earthquakes. These reconstructions never enter A or B.','एउटै भूकम्पका तीन उपग्रह मोडेल बदल्नुहोस्। त्रिआयामिक दृश्यमा विस्थापन र सरल कुलम्ब तनाव परिवर्तनलाई पछिका घटनासँग तुलना गरिन्छ। A वा B मा यो प्रयोग हुँदैन।'))}
         <div class="trialSet">
           ${select('variant',t('Slip model','विस्थापन मोडेल'),['GSI 5a','GSI 5b','GSI 5c'],state.variant)}
@@ -339,7 +447,7 @@
       </section>
       <section class="labBlock" id="rotation">
         <div class="labKicker">${t('Independent tests','छुट्टाछुट्टै परीक्षण')} / IERS</div>
-        <h2>${t('Does Earth rotation add information?','पृथ्वीको घूर्णनले थप जानकारी दिन्छ?')}</h2>
+        <h2>${t('Original rotation tests · Gorkha and regional history','मूल घूर्णन परीक्षण · गोरखा र क्षेत्रीय इतिहास')}</h2>
         ${p(t('We compare excess length of day (LOD) with two different outcomes. Steady rotation is constant at this site and cannot distinguish one day from another. Neither test measures accumulated stress or proves triggering.','दिनको लम्बाइको अन्तर (LOD) दुई फरक नतिजासँग तुलना गरिन्छ। स्थिर घूर्णनले यहाँ दुई दिन छुट्याउँदैन। यी परीक्षणले सञ्चित तनाव मापन वा कारण प्रमाणित गर्दैनन्।'))}
         <div class="labLegend"><span style="color:var(--iris)">● ${t('Baseline','आधार')}</span><span class="aqua">● + LOD</span><span class="orange">● ${t('Observed','अवलोकन')}</span></div>
         <div class="trialPair">
@@ -350,30 +458,63 @@
         p(t('Annual regression uses 1977–1999 to estimate M4.5+ counts in 26–31°N, 79–89°E. Test years are 2000–2014. The daily ridge logistic models use log elapsed days and log(1 + prior 24 h count), with or without LOD yesterday minus two days ago in ms. Train on elapsed days 1–13 and score days 14–89. Revised records can arrive late. Tests are exploratory and the two errors have different units.','वार्षिक रेखीय मोडेलमा १९७७–१९९९ का २६–३१°N, ७९–८९°E का M4.5+ तथ्याङ्क र २०००–२०१४ को परीक्षण छ। दैनिक लजिस्टिक मोडेलमा समय र अघिल्लो २४ घण्टाको सङ्ख्याको लग र अघिल्ला दुई दिनको LOD अन्तर (ms) सहित र बिना परीक्षण छ। दिन १–१३ सिकाइ र १४–८९ परीक्षण हो। अभिलेख ढिलो आउन सक्छ र त्रुटिका एकाइ फरक छन्।'))+
         link('https://maia.usno.navy.mil/products/bulletin-a.htm','IERS / USNO · finals2000A')+' · '+link('data/nepal_earthquakes.geojson','USGS')+' · <a href="data/drivers.json" download>↓ '+t('Research inputs','अनुसन्धान तथ्याङ्क')+' JSON</a>')}
       </section>`;
-      renderWeeks(seq,runs);
+      function refreshReplay(changeStudy=false){
+        const selected=all[state.study];
+        const {seq:events,runs:windows}=selected,main=events[0];
+        const iso=new Date(main.date).toISOString();
+        if(changeStudy){
+          el('studyPick').value=state.study;
+          el('week').replaceChildren(...windows.map(({cut},i)=>new Option(
+            date(main.date+cut*day)+' → '+date(main.date+(cut+7)*day),String(i))));
+          el('week').value=state.week;
+          el('caseSource').innerHTML=link('https://earthquake.usgs.gov/earthquakes/eventpage/'+main.id,
+            selected.label+' · M'+main.m.toFixed(1))+' · '+iso.slice(0,10)+' '+iso.slice(11,19)+' UTC · '+
+            main.lat+'° N · '+main.lon+'° E · '+main.z+' km · '+(events.length-1)+
+            t(' later M4.5+ reports in 90 days',' थप M4.5+ घटना ९० दिनमा');
+          el('caseLimits').textContent=state.study===all.length-1?
+            t('Only one Gorkha test week had an M6+ event.','गोरखामा एक मात्र परीक्षण सातामा M6+ थियो।'):
+            t('No M6+ event was recorded in these 11 test weeks. A low M6+ score only reflects quiet weeks.','यी ११ परीक्षण सातामा M6+ घटना थिएन। यसको सानो अङ्कले शान्त साता मात्र जनाउँछ।');
+        }
+        el('compare').querySelectorAll('[data-study]').forEach(node=>{
+          node.setAttribute('aria-pressed',String(+node.dataset.study===state.study&&+node.dataset.week===state.week));
+        });
+        renderWeeks(events,windows);
+      }
+      el('compare').querySelectorAll('[data-study]').forEach(node=>{
+        node.onclick=()=>{
+          state.study=+node.dataset.study;
+          state.week=+node.dataset.week;
+          refreshReplay(true);
+          el('studyPick').focus({preventScroll:true});
+          el('replay').scrollIntoView();
+        };
+      });
+      el('studyPick').onchange=e=>{
+        state.study=+e.target.value;
+        refreshReplay(true);
+      };
+      refreshReplay(true);
       renderFault(seq,d);
       for(const key of ['model','week','variant','layer','depth','core','coupling']){
         el(key).onchange=e=>{
           state[key]=Number(e.target.value);
-          if(key==='model'||key==='week')renderWeeks(seq,runs);
+          if(key==='model'||key==='week')refreshReplay();
           else renderFault(seq,d);
         };
       }
-      el('trialCsv').onclick=()=>{
-        const csv=['start_UTC,threshold,model_id,p_event,p_none,first_id,first_m,brier,joint_nll,observed_cell_given_event'];
-        runs.forEach(r=>r.targets.forEach(({m,scores,hit,index})=>scores.forEach((score,i)=>{
-          csv.push([new Date(seq[0].date+day*r.cut).toISOString(),m,['constant','omori','etas_style'][i],score.p,1-score.p,hit?.id,hit?.m,score.brier,score.loss,r.models[i].grid[index]].join(','));
-        })));
-        const anchor=document.createElement('a');
-        anchor.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}));
-        anchor.download='gorkha-weekly-models.csv';
-        anchor.click();
-        setTimeout(()=>URL.revokeObjectURL(anchor.href),5000);
+      el('allCsv').onclick=()=>download('nepal-weekly-models.csv',weeklyCSV(all));
+      el('trialCsv').onclick=()=>download(all[state.study].seq[0].id+'-weekly.csv',weeklyCSV([all[state.study]]));
+      el('rotationCsv').onclick=()=>{
+        const csv=['source,sample,day_or_year,observed,baseline,with_lod,lod_feature_ms'];
+        for(const {seq,days,sample} of all)for(const r of days)
+          csv.push([seq[0].id,sample,r.d,r.y,r.base,r.plus,r.x].join(','));
+        for(const r of group.annual)csv.push(['region','annual',r.year,r.y,r.base,r.plus,r.x].join(','));
+        download('nepal-rotation.csv',csv);
       };
     }
     render();
     document.addEventListener('eq:langchange',render);
-    if(['#replay','#transfer','#rotation'].includes(location.hash))el(location.hash.slice(1)).scrollIntoView();
+    if(['#compare','#replay','#transfer','#rotation','#originalStudy'].includes(location.hash))el(location.hash.slice(1)).scrollIntoView();
   }
   init().catch(err=>{
     el('experiments').textContent=tr('Model comparison unavailable. Reload to retry.','मोडेल तुलना उपलब्ध छैन। पुनः लोड गर्नुहोस्।');

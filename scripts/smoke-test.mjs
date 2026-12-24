@@ -408,6 +408,71 @@ try {
   assert(t.stress(zero, seq).values.every(x=>x===0));
 } catch (e) { fail("Gorkha trials: " + e.message); }
 
+/* Validation across Nepal. The original Gorkha runs are kept out of the pool. */
+try {
+  const ctx={};
+  runInNewContext(read("assets/js/experiments.js"),ctx);
+  const t=ctx.GorkhaTrials;
+  const archive=JSON.parse(read("data/gorkha.json"));
+  const drivers=JSON.parse(read("data/drivers.json"));
+  const extra=JSON.parse(read("data/nepal-replays.json"));
+  const {studies,pooled,dailyTest,annual}=t.comparisons(archive,drivers,extra);
+  const score=(v,expected)=>assert(Math.abs(v-expected)<1e-6, v+" vs "+expected);
+  assert.equal(studies.length,6);
+  assert.equal(pooled.length,55);
+  assert.equal(t.frequency(pooled,0),12);
+  assert.equal(t.frequency(pooled,1),0);
+  assert.equal(dailyTest.length,380);
+  assert.equal(annual.length,11);
+  assert.equal(annual[0].year,2015);
+  assert.equal(annual.at(-1).year,2025);
+  for(let i=0;i<6;i++) {
+    const {seq,runs,overlap,days}=studies[i];
+    const data=extra.sequences[i];
+    const u=new URL(data.query);
+    assert.equal(u.hostname,'earthquake.usgs.gov');
+    assert.equal(u.searchParams.get('maxradiuskm'),'250');
+    assert.equal(u.searchParams.get('minmagnitude'),'4.5');
+    assert.equal(seq.length,[8,6,6,5,9,2][i]);
+    assert.equal(new Set(seq.map(e=>e.id)).size,seq.length);
+    assert.equal(Math.hypot(...seq[0].pos),0);
+    assert.equal(data.rotation.daily.length,92);
+    assert.equal(Math.floor((seq[0].date-Date.parse(data.rotation.first))/86400000),2);
+    assert.equal(overlap,i===5);
+    assert.equal(days.length,76);
+    assert.equal(t.frequency(runs,0),[2,4,1,2,3,0][i]);
+    assert.equal(runs.length,11);
+    assert.deepEqual(t.forecast(seq.filter(e=>e.t<7),7),runs[0].models);
+    for(const w of runs) {
+      assert.equal(pooled.includes(w),!overlap);
+      for(const target of w.targets) {
+        if(target.hit)assert(target.hit.t>=w.cut&&target.hit.t<w.cut+7&&target.hit.m>=target.m);
+        assert(target.scores.every(s=>s.p>=0&&s.p<=1&&Number.isFinite(s.loss)));
+      }
+    }
+  }
+  const g=t.weeks(t.catalogue(archive.events));
+  score(t.metric(g,1,0,'brier'),0.250104);
+  score(t.metric(g,1,1,'brier'),0.078274);
+  score(t.metric(pooled,0,0,'brier'),0.319546);
+  score(t.metric(pooled,1,0,'brier'),0.180775);
+  score(t.metric(pooled,2,0,'brier'),0.198126);
+  score(t.error(dailyTest,'base'),0.038945);
+  score(t.error(dailyTest,'plus'),0.049399);
+  score(t.error(annual,'base'),16.837945);
+  score(t.error(annual,'plus'),15.694997);
+  assert.equal(studies[4].runs[3].targets[0].hit.id,studies[5].seq[0].id);
+  const csv=t.weeklyCSV(studies);
+  assert.equal(csv.length,397);
+  assert(csv.every(line=>line.split(',').length===16));
+  const changed=structuredClone(extra);
+  changed.sequences[0].rotation.daily.fill(5,16);
+  changed.counts[2015]=999;
+  const alt=t.comparisons(archive,drivers,changed);
+  assert.equal(alt.dailyTest[0].plus,dailyTest[0].plus);
+  assert.equal(alt.annual[0].plus,annual[0].plus);
+} catch(e) {fail("Nepal replays: "+e.message);}
+
 /* Monitor failures must be recorded, and retries must respect rate limits. */
 try {
   const timers = [];
