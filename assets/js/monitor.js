@@ -41,7 +41,7 @@
   window.addEventListener("error", function (e) {
     var t = e && e.target;
     if (t && t !== window && (t.tagName === "SCRIPT" || t.tagName === "LINK" || t.tagName === "IMG")) {
-      record("resource", t.src || t.href || "", t.tagName.toLowerCase());
+      record("resource", (t.src || t.href || "").split(/[?#]/)[0], t.tagName.toLowerCase());
       return;
     }
     record("error", e.message, e.filename, e.lineno);
@@ -98,7 +98,7 @@
         while (keys.length > 60) { delete daily[keys.shift()]; }
         lsSet(DKEY, daily);
         ["site", "usgs", "emsc"].forEach(function (id, i) {
-          if (r[i].state === "fail") push({ t: run.t, type: "bgcheck", msg: id + " check failed: " + (r[i].err || "error") });
+          if (r[i].state === "fail") record("bgcheck", id + " check failed: " + (r[i].err || "error"));
         });
       });
     }

@@ -1,6 +1,6 @@
 {
   "name": "eqsentry-site",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "private": true,
   "type": "module",
   "description": "EQ Sentry static site — production build (minifies CSS + JS into dist/).",
@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "clean-css": "^5.3.3",
-    "terser": "^5.31.6"
+    "terser": "^5.51.4"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.0.0"

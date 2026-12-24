@@ -34,9 +34,22 @@
   function dg(s) { return EQ.dg ? EQ.dg(s) : String(s); }
   function tr(k) { return EQ.t ? EQ.t(k) : k; }
 
+  function request(url) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 12000);
+    var response = window.EQ_FETCH_FEED ? window.EQ_FETCH_FEED(url, controller.signal) : fetch(url, { signal: controller.signal });
+    return response.then(function (r) {
+      if (!r.ok) throw new Error("Feed unavailable");
+      if (r.status === 204) return { features: [] };
+      return r.json();
+    }).then(function (data) {
+      if (!Array.isArray(data.features)) throw new Error("Invalid feed");
+      return data;
+    }).finally(function () { clearTimeout(timer); });
+  }
   function fetchUSGS() {
     if (typeof window.EQ_FEED_URL !== "function") return Promise.resolve(null);
-    return fetch(window.EQ_FEED_URL("2.5_month")).then(function (r) { return r.json(); }).then(function (d) {
+    return request(window.EQ_FEED_URL("2.5_month")).then(function (d) {
       return (d.features || []).filter(function (f) { var c = f.geometry && f.geometry.coordinates; return c && inBox(c[0], c[1]); })
         .map(function (f) { var p = f.properties, c = f.geometry.coordinates; return { id: f.id, mag: p.mag, place: p.place, time: p.time, lat: c[1], lon: c[0], depth: c[2], url: p.url, mmi: p.mmi, source: "USGS" }; });
     }).catch(function () { return null; });
@@ -46,7 +59,7 @@
     var params = "format=json&orderby=time&limit=250&minmagnitude=2.5&starttime=" + start +
       "&minlatitude=" + BOX.minLat + "&maxlatitude=" + BOX.maxLat + "&minlongitude=" + BOX.minLon + "&maxlongitude=" + BOX.maxLon;
     var url = window.EQ_EMSC_URL ? window.EQ_EMSC_URL(params) : "https://www.seismicportal.eu/fdsnws/event/1/query?" + params;
-    return fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+    return request(url).then(function (d) {
       return (d.features || []).map(function (f) {
         var c = (f.geometry && f.geometry.coordinates) || [], p = f.properties || {};
         return { id: f.id || p.unid, mag: (p.mag != null ? p.mag : p.magnitude), place: p.flynn_region || "—",
@@ -68,7 +81,7 @@
   }
   function strongest(list) { var s = null; list.forEach(function (e) { if (e.mag != null && (!s || e.mag > s.mag)) s = e; }); return s; }
 
-  function build(events) {
+  function build(events, sources, checked) {
     var now = Date.now();
     var d7 = events.filter(function (e) { return now - e.time <= 7 * 864e5; });
     var d30 = events.filter(function (e) { return now - e.time <= 30 * 864e5; });
@@ -87,7 +100,7 @@
       total: (sum.count != null ? sum.count : (cat.length || null)),
       maxMag: (sum.maxMag != null ? sum.maxMag : null),
       since: (sum.since != null ? sum.since : null),
-      live: !!events.length
+      live: sources.length > 0, sources: sources, checked: checked
     };
   }
 
@@ -97,13 +110,18 @@
     inflight = Promise.all([fetchUSGS(), fetchEMSC()]).then(function (res) {
       var usgs = res[0], emsc = res[1];
       var events = (usgs || emsc) ? merge(usgs || [], emsc || []) : [];
-      cache = build(events); lastFetch = Date.now(); inflight = null;
+      var sources = [];
+      if (usgs) sources.push("USGS");
+      if (emsc) sources.push("EMSC");
+      lastFetch = Date.now();
+      cache = build(events, sources, lastFetch); inflight = null;
       return cache;
     });
     return inflight;
   }
 
   function field(model, f) {
+    if (!model.live && /^(week|month|daysSince)/.test(f)) return "—";
     var L = model.latest;
     switch (f) {
       case "latest.mag": return L && L.mag != null ? dg("M" + L.mag.toFixed(1)) : "—";
@@ -133,18 +151,26 @@
   function updateBanner(model) {
     var bar = document.getElementById("alertBar"); if (!bar) return;
     var L = model.latest;
-    if (L && Date.now() - L.time <= 14 * 864e5) {
-      bar.className = "alert-bar"; bar.style.background = ""; bar.style.borderBottom = "";
-      bar.innerHTML = '<div class="container"><span class="dot"></span>' +
-        '<span><strong>' + tr("banner.latest") + '</strong> ' + dg("M" + (L.mag != null ? L.mag.toFixed(1) : "?")) +
-        ' — ' + esc(PL(L.place || "")) + ' · ' + fmtAgo(L.time) + ' · ' + L.source + '</span>' +
-        '<a href="map.html" style="margin-left:auto">' + tr("banner.view") + ' →</a></div>';
+    bar.className = "alert-bar" + (model.live ? "" : " feed-unavailable");
+    var row = document.createElement("div");
+    row.className = "container";
+    var text = document.createElement("span");
+    if (L) {
+      text.textContent = tr("banner.latest") + " " + dg("M" + (L.mag != null ? L.mag.toFixed(1) : "?")) +
+        " · " + PL(L.place || "—") + " · " + fmtAgo(L.time) + " · " + L.source;
     } else {
-      bar.className = ""; bar.style.background = "rgba(255,255,255,.03)"; bar.style.borderBottom = "1px solid var(--line)";
-      bar.innerHTML = '<div class="container" style="display:flex;align-items:center;gap:.6rem;padding:.55rem 24px;color:var(--ink-soft);font-size:.86rem">' +
-        '<span class="live-dot" style="width:8px;height:8px;border-radius:50%;background:#34D399;display:inline-block"></span>' +
-        '<span>' + tr("banner.none") + '</span></div>';
+      text.textContent = model.live ? tr("banner.quiet") + " · " + model.sources.join(" + ") : tr("banner.offline");
     }
+    var link = document.createElement("a");
+    link.href = L ? eventLink(L) : "map.html";
+    link.textContent = tr("banner.view") + " →";
+    row.append(text, link);
+    bar.replaceChildren(row);
+  }
+  function eventLink(q) {
+    var src = q.source === "EMSC" ? "emsc" : "live";
+    var period = Date.now() - q.time > 7 * 864e5 ? "&period=month" : "";
+    return "map.html#src=" + src + period + (q.id ? "&eq=" + encodeURIComponent(q.id) : "");
   }
   function bind(model) {
     bindEls(model); updateBanner(model);
@@ -152,6 +178,7 @@
   }
 
   window.EQEngine = {
+    eventLink: eventLink,
     load: load,
     get: function () { return cache; },
     ready: function (cb) { return load().then(cb); },
@@ -161,9 +188,13 @@
 
   function start() {
     load().then(bind);
-    setInterval(function () { load(true).then(bind); }, TTL);
+    setInterval(function () { if (!document.hidden) load(true).then(bind); }, TTL);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && Date.now() - lastFetch >= TTL) load().then(bind);
+    });
+    window.addEventListener("online", function () { load(true).then(bind); });
     document.addEventListener("eq:langchange", function () { if (cache) bind(cache); });
-    document.addEventListener("eq:dataready", function () { if (cache) { cache = build(cache.events); bind(cache); } });
+    document.addEventListener("eq:dataready", function () { if (cache) { cache = build(cache.events, cache.sources, cache.checked); bind(cache); } });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

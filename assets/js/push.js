@@ -93,7 +93,7 @@
     currentSub().then(function (sub) {
       if (sub) { status(T("push.on", "✓ Browser alerts are on for this device."), true); label(T("push.disable", "Turn off browser alerts")); }
       else {
-        label(T("push.enable", "Enable browser alerts"), !supported());
+        label(T("push.enable", "Enable browser alerts"), !supported() || !api());
         status(!supported() ? T("push.unsupported", "Push isn't supported in this browser.")
           : (api() ? "" : T("push.nobackend", "Browser alerts need the EQ Sentry server (set EQ_API in config.js).")), false);
       }
