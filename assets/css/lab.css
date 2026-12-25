@@ -297,3 +297,49 @@
  #lab #rCompare{scroll-margin-top:112px;}
  #lab #rCompare .labScroll:after {content:"↔";position:sticky;left:47%;color:var(--ink-soft);font:500 .9rem var(--mono);}
 }
+
+/* Receiver planes, tensor volume and independent scores */
+#lab #tensor {margin:0;padding:0;border:0;background:transparent;}
+#lab #tensor h2 {font-size:clamp(1.2rem,2vw,1.6rem);max-width:39ch;margin-top:7px;}
+#lab #tensor .rSection {scroll-margin-top:128px;}
+#lab #tensor .sDetail {display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+#lab #tensor h4 {font-size:.95rem;margin:0 0 9px;}
+#lab #tensor .sDetail table {min-width:0;white-space:nowrap;}
+#lab #tensor .sDetail td,#lab #tensor .sDetail th {white-space:nowrap;font-family:var(--mono);font-size:.79rem;padding:10px 6px;}
+#lab #tensor .sDetail p {font-size:.84rem;margin-top:6px;}
+#lab #tensor .rPlot {position:sticky;top:126px;}
+#lab #tensor .rSection h3:not(:first-child){margin-top:24px;}
+#lab #tensor .rOptions label {display:grid;gap:5px;}
+#lab #tensor .rOptions label[for="sYaw"] {display:flex;justify-content:space-between;}
+#lab #tensor #sYaw {margin:2px 0;}
+#lab #tensor #sJump {color:var(--aqua);}
+#lab #tensor button {min-height:44px;}
+#lab #tensor .trialCard .rTop {gap:6px;}
+#lab #tensor .trialCard button {font-size:.8rem;padding:7px 10px;}
+#lab #tensor .rScore b {font-size:clamp(1.12rem,1.7vw,1.45rem);}
+#lab #tensor .rScore small {font-size:.77rem;}
+#lab #tensor .labScroll:focus-visible {outline:2px solid var(--aqua);}
+@media(max-width:760px),(max-height:850px){
+ #lab #tensor .rPlot {position:static;}
+}
+@media(max-width:760px){
+ #lab #tensor .sDetail {grid-template-columns:1fr;gap:12px;}
+ #lab #tensor .sDetail td,#lab #tensor .sDetail th {font-size:.7rem;padding:9px 4px;}
+ #lab #tensor .rOptions {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+ #lab #tensor .rOptions>* {margin:0;}
+ #lab #tensor .rTwin {grid-column:1/-1;}
+ #lab #tensor .rOptions label[for="sYaw"]{align-self:end;flex-wrap:wrap;}
+ #lab #tensor .rOptions #sYaw {width:100%;grid-column:2;grid-row:4;}
+ #lab #tensor .rOptions select{font-size:.79rem;width:100%;}
+ #lab #tensor #sField {align-self:start;}
+ #lab #tensor .rOptions label:has(#sField) {grid-column:1/-1;}
+ #lab #tensor .rSection{scroll-margin-top:111px;}
+}
+
+#lab #tensor {scroll-margin-top:132px;}
+#lab #tensor .sRange {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font:500 .78rem var(--mono);color:#c8dbf2;}
+#lab #tensor #sRangeToggle {padding:4px 10px;background:#142339;color:#99edf1;font-size:.77rem;min-height:36px;border-color:#36516c;}
+@media(max-width:760px){
+ #lab #tensor .rOptions p {grid-column:1/-1;}
+ #lab #tensor {scroll-margin-top:115px;}
+}

@@ -666,6 +666,58 @@ try {
   assert(csv.every(line=>line.split(',').length===16));
 } catch(e) { fail('Coulomb replays: '+e.message); }
 
+/* Receiver orientations and six-component stress changes. */
+try {
+  const ctx={Math};
+  for(const f of ['experiments','loading','rupture','tensor'])runInNewContext(read('assets/js/'+f+'.js'),ctx);
+  const v=ctx.TensorLab,r=ctx.RuptureLab;
+  const sets=JSON.parse(read('data/ruptures.json')),history=JSON.parse(read('data/receivers.json'));
+  const near=(x,y,tol=1e-7)=>assert(Math.abs(x-y)<tol,x+' vs '+y);
+  const runs=sets.map(g=>v.simulate(g,history,sets));
+  for(const [i,run] of runs.entries()){
+    assert.equal(run.events.length,[10,19,4,2][i]);
+    assert.equal(run.events.filter(e=>e.updated<run.main.date).length,[0,19,4,0][i]);
+    assert(run.events.every(e=>e.time<run.main.date&&e.planes.length===2));
+    assert.equal(run.layers.length,3);
+    const patches=r.surface(sets[i],run.main);
+    for(const layer of run.layers){
+      assert.equal(layer.matrix.length,1961);
+      assert(layer.matrix.every(s=>s.length===6&&s.every(Number.isFinite)));
+      for(const [x,y] of [[0,0],[17,-11],[-35,48]]) {
+        const s=v.tensor(x,y,layer.z,patches);
+        for(const axes of [...run.events[0].axes,r.basis(360,90,0),r.basis(142,36,-55)]){
+          const t={x,y,z:layer.z,...axes};
+          near(v.resolve(s,axes),patches.reduce((a,p)=>a+ctx.LoadLab.transfer(t,p),0));
+        }
+      }
+    }
+    for(const w of run.weeks){
+      assert.equal(w.scores.length,5);
+      for(const s of w.scores){
+        near(s.grid.reduce((a,b)=>a+b,0),1);
+        assert(s.grid.every(x=>x>0&&Number.isFinite(x)));
+        assert(w.hit?Number.isFinite(s.miss)&&Number.isFinite(s.loss):s.miss===null&&s.loss===null);
+      }
+    }
+    assert.equal(v.volume(run).length,5884);
+  }
+  const pool=runs.slice(0,2).flatMap(run=>run.weeks);
+  assert.equal(pool.length,22);
+  assert.equal(r.summary(pool,4).n,14);
+  near(r.summary(pool,0).median,27.0661014437283);
+  near(r.summary(pool,1).median,47.49412909826503);
+  near(r.summary(pool,4).mean,57.6335,.0001);
+  assert.equal(pool.filter(w=>w.hit&&w.scores[1].peak!==w.scores[4].peak).length,1);
+  assert(!runs[1].events.some(e=>sets[2].rows.some(q=>q[0]===e.id)));
+  const changed=structuredClone(history);
+  changed.files[1].events.push('future');
+  changed.catalogue.future={time:runs[1].main.date+86400000};
+  assert.equal(v.receivers(runs[1].main,changed,sets).length,19);
+  const csv=v.csv(runs);
+  assert.equal(csv.length,221);
+  assert(csv.every(line=>line.split(',').length===16));
+} catch(e) { fail('Receiver tensors: '+e.message); }
+
 /* report */
 if (failures.length) {
   console.error(`✗ ${failures.length} failure(s):\n` + failures.map((f) => "  - " + f).join("\n"));
