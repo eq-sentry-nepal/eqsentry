@@ -518,6 +518,71 @@ try {
   const spatialCSV=s.exportRows(geographic);
   assert.equal(spatialCSV.length,771);
   assert(spatialCSV.every(row=>row.split(',').length===13));
+  // Time-dependent loading must never read future events, GPS or water.
+  runInNewContext(read('assets/js/loading.js'),ctx);
+  const loadLab=ctx.LoadLab;
+  const loading=JSON.parse(read('data/loading.json'));
+  assert.equal(loading.studies.length,7);
+  assert.equal(loading.errors.length,0);
+  for(const study of loading.studies){
+    assert.equal(study.water.length,9);
+    for(const p of study.water){
+      assert.equal(p[2].length,11);
+      assert(p[2].flat().every(Number.isFinite));
+    }
+    for(const site of study.gps){
+      assert.equal(site[3].length,11);
+      for(const week of site[3].filter(Boolean))assert(week.every(Number.isFinite)&&week[2]>=4&&week[3]>=4);
+    }
+  }
+  const gItem={seq:t.catalogue(archive.events),runs:g};
+  const tested=studies.concat([gItem]).map((item,k)=>({
+    ...loadLab.evaluate(t.cells,item,data,loading),sample:geographic[k].sample
+  }));
+  const testWeeks=tested.flatMap(r=>r.windows);
+  const pool=tested.filter(s=>s.sample==='pool').flatMap(s=>s.windows);
+  assert.equal(testWeeks.length,77);
+  assert.equal(pool.length,55);
+  assert.equal(pool.filter(w=>w.complete).length,0);
+  assert.equal(testWeeks.filter(w=>w.complete).length,11);
+  const resultsLoad=loadLab.summary(pool);
+  assert.equal(resultsLoad[7].n,12);
+  assert.equal(resultsLoad[7].wins,8);
+  assert.equal(resultsLoad[7].losses,4);
+  assert.equal(+resultsLoad[7].median.toFixed(3),84.549);
+  assert.equal(+resultsLoad[7].loss.toFixed(3),7.717);
+  assert.equal(loadLab.summary(pool,1)[7].median,null);
+  assert.equal(+loadLab.summary(tested[6].windows)[7].median.toFixed(3),34.670);
+  for (const w of testWeeks){
+    for(const r of w.results){
+      assert(r.grid.every(x=>Number.isFinite(x)&&x>0));
+      score(r.grid.reduce((a,b)=>a+b,0),1);
+    }
+    assert(w.fields.every(row=>row.every(v=>v===null||Number.isFinite(v))));
+  }
+  const onlyPast=structuredClone(loading);
+  for(const a of onlyPast.studies){
+    a.gps.forEach(p=>p[3].splice(1));
+    a.water.forEach(p=>p[2].splice(1));
+  }
+  const earlyG=gItem.seq.filter(e=>e.t<7);
+  const isolated=loadLab.evaluate(t.cells,{seq:earlyG,runs:[t.weeks(earlyG)[0]]},data,onlyPast);
+  assert.deepEqual(isolated.windows[0].results.map(r=>r.grid),tested[6].windows[0].results.map(r=>r.grid));
+  const virtual={x:0,y:0,a:0,b:1,coupling:1,v:17.8};
+  assert.equal(loadLab.gpsChange(virtual,[]),null);
+  assert.equal(loadLab.waterChange(virtual,[]),null);
+  assert(loadLab.waterChange(virtual,[[0,0,100,0]])<0);
+  score(loadLab.slipDeficit(virtual,365.25),5.34);
+  const sampleSites=[-60,-30,30,60].map(y=>[0,y,5,2-.02*y]);
+  score(loadLab.gpsChange(virtual,sampleSites),.6);
+  const first=loadLab.faultFrame(gItem.seq[0],data);
+  const event=loadLab.source(gItem.seq[0],first);
+  const rec=first.receiver([0,0]);
+  score(loadLab.transfer(rec,{...event,moment:0}),0);
+  score(loadLab.transfer(rec,{...event,moment:event.moment*2}),2*loadLab.transfer(rec,event));
+  const csvLoading=loadLab.csv(tested);
+  assert.equal(csvLoading.length,1387);
+  assert(csvLoading.every(r=>r.split(',').length===19));
 } catch(e) {fail("Nepal replays: "+e.message);}
 
 /* Monitor failures must be recorded, and retries must respect rate limits. */
