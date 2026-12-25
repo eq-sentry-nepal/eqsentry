@@ -19,7 +19,7 @@
     <a href="https://naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
     <p>${t('Relief derived from elevation. Rivers, borders and town labels simplified for display. Dashed borders are approximate. Distances use the study’s local grid.','उचाइबाट बनाइएको भूभाग। नदी, सीमा र स्थानका नाम सरलीकृत छन्। टुटेका सीमा रेखा अनुमानित हुन्। दूरी अध्ययनको स्थानीय ग्रिडमा आधारित छ।')}</p></details>`;
   let relief,places;
-  const refresh=()=>document.querySelectorAll('.aMap canvas').forEach(c=>c.redraw?.());
+  const refresh=()=>document.querySelectorAll('.aMap canvas, #allView canvas').forEach(c=>c.redraw?.());
   read('places').then(v=>{places=v;refresh()}).catch(()=>{});
   read('terrain').then(([west,north,east,south,url])=>{
     const img=new Image();
@@ -202,7 +202,8 @@
   ];
   const root=$('explore');
   const none=()=>t('No M4.5+ event recorded','४.५ वा माथिको घटना छैन');
-  let studies,opened=false,index=0,week=1,model=0;
+  let studies,opened=false,index=0,week=1,model=0,compareAll=true,peaks;
+  const modelOptions=()=>(peaks?'<option value="-1">'+t('All models','सबै मोडेल')+'</option>':'')+options(choices().map(v=>v[0]));
   const label=s=>t(s.name,s.ne)+' · '+new Date(s.seq[0].date).getUTCFullYear()+' · M'+s.seq[0].m;
   const choices=()=>studies[index].extra?models():models().slice(0,2);
   const weights=(i,j)=>i<2?studies[index].runs[j].models[i+1].grid:studies[index].extra[j].scores[i-1].grid;
@@ -214,7 +215,7 @@
   function controls(){
     const {seq,runs}=studies[index];
     $('aCase').value=index;
-    $('aModel').innerHTML=options(choices().map(v=>v[0]));
+    $('aModel').innerHTML=modelOptions();
     $('aModel').value=model;
     $('aWeek').innerHTML=options(runs.map(({cut,targets})=>{
       const hit=targets[0].hit;
@@ -224,6 +225,19 @@
   }
   function render(focus){
     const {seq,runs}=studies[index],main=seq[0],{cut,targets}=runs[week],hit=targets[0].hit;
+    root.dataset.multiple=String(compareAll);
+    window.Epicentres.close();
+    $('allView').hidden=!compareAll;
+    if(compareAll){
+      $('aModel').value=-1;$('aWeek').value=week;
+      $('aBack').disabled=!week;$('aNext').disabled=week===runs.length-1;
+      window.Epicentres.show($('allView'),{studies,peaks,index,week,t,km,date,label,credits,terrain:()=>({relief,places}),
+        pick:(i,j)=>{
+          index=i;week=j;controls();
+          $('aCase').focus({preventScroll:true});$('labBody').scrollIntoView({block:'start'});
+        }});
+      return;
+    }
     const grid=weights(model,week),apart=miss(model,week),start=main.date+cut*day;
     $('aModel').value=model;$('aWeek').value=week;
     map($('aGeo'),main,grid,hit,seq.filter(e=>e.t<cut));
@@ -259,11 +273,14 @@
     $('aNote').textContent=hit?t('Select a model to see its location above. Shorter bars are closer for this week only.','माथि हेर्न मोडेल छान्नुहोस्। छोटो धर्का यो सातामा नजिक छ।'):none();
   }
   function layout(){
+    window.Epicentres.close();
     root.innerHTML=`<div class="aControls">
       <label>${t('Earthquake','भूकम्प')}<select id="aCase">${options(studies.map(label))}</select></label>
       <label>${t('Location model','स्थान मोडेल')}<select id="aModel"></select></label>
       <label>${t('Week starting (UTC)','साता सुरु (UTC)')}<select id="aWeek"></select></label>
       <div><button id="aBack" aria-label="${t('Previous week','अघिल्लो साता')}">←</button><button id="aNext" aria-label="${t('Next week','अर्को साता')}">→</button></div></div>
+      <div id="allView" hidden></div>
+      ${peaks?'':'<p role="alert">'+t('The full comparison could not load. Showing individual models.','तुलना खुलेन। अलग मोडेल देखाइँदै छ।')+'</p>'}
       <div class="aFrame"><div id="aGeo"></div><div id="aInfo" aria-live="polite"></div></div>
       <div class="aUnder"><span>${t('Drag to move. Tap a marker for details.','सार्न तान्नुहोस्। विवरणका लागि चिह्न छुनुहोस्।')}</span>${credits()}</div>
       <div class="aCharts">
@@ -288,7 +305,7 @@
       controls();
     };
     $('aWeek').onchange=e=>{week=+e.target.value;render()};
-    $('aModel').onchange=e=>{model=+e.target.value;render()};
+    $('aModel').onchange=e=>{compareAll=e.target.value==='-1';if(!compareAll)model=+e.target.value;render()};
     $('aBack').onclick=()=>{week--;render()};
     $('aNext').onclick=()=>{week++;render()};
     controls();
@@ -305,9 +322,9 @@
         const study=studies.find(s=>s.seq[0].id===data.id);
         study.extra=data.weeks;
         if(study===studies[index]){
-          $('aModel').innerHTML=options(choices().map(v=>v[0]));
-          $('aModel').value=model;
-          ranks(study.runs[week].targets[0].hit);
+          $('aModel').innerHTML=modelOptions();
+          $('aModel').value=compareAll?-1:model;
+          if(!compareAll)ranks(study.runs[week].targets[0].hit);
         }
         if(++done===sets.length)stop();
       };
@@ -319,12 +336,14 @@
     opened=true;
     root.innerHTML='<p role="status">'+t('Opening the earthquake archive…','भूकम्प अभिलेख खोल्दै…')+'</p>';
     try{
-      const [sets,other]=await Promise.all(['ruptures','nepal-replays'].map(read));
+      const [sets,other,locations]=await Promise.all([read('ruptures'),read('nepal-replays'),read('atlas-peaks').catch(()=>null)]);
       const names=[['Kashmir','कश्मीर'],['Dingri','दिङ्ग्री'],['Gorkha','गोरखा'],['Chamoli','चमोली']];
       studies=[...[2,0,1,3].map(i=>({rows:sets[i].rows,name:names[i][0],ne:names[i][1]})),...other.sequences].map(({rows,name,ne})=>{
         const seq=T.catalogue(rows.filter(r=>r[0]!=='us6000pvwf'),rows[0][0]);
         return {name,ne,seq,runs:T.weeks(seq)};
       });
+      peaks=window.Epicentres.valid(studies,locations)?locations:null;
+      compareAll=!!peaks;
       layout();more(sets);
     }catch{
       opened=false;
