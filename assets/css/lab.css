@@ -150,3 +150,26 @@
  #lab #spatial .geoRows th { white-space:normal;overflow-wrap:normal; }
  #lab #spatial .geoRows { min-width:455px; }
 }
+
+/* Time-dependent loading study */
+#lab #loading .trialSet label { flex-basis:156px; }
+#lab #loading .trialSet select { width:100%; }
+#lab .loadTable { min-width:535px; }
+#lab .loadTable td { font-family:var(--mono);font-size:.81rem; }
+#lab .loadTable td:first-child { font-family:var(--font); }
+#lab #loading details { padding:5px 0; }
+#lab #loading li { margin-block:8px; }
+#lab #loading h3 { margin-top:18px; }
+#lab #loading .trialCard h3 { margin-top:0; }
+#lab #loading .trialCard p { padding-block:5px; }
+#lab #loading .geoKey { display:flex;flex-wrap:wrap;gap:10px;font:500 .84rem var(--mono);margin-bottom:7px; }
+#lab #loadScores { border-radius:8px; }
+#lab #loading .labScroll { max-height:520px; }
+#lab #loading .labScroll:focus-visible { outline:2px solid var(--aqua); }
+@media(max-width:720px){
+ #lab #loading .trialSet label { flex-basis:120px; }
+ #lab #loading .trialSet { gap:10px; }
+ #lab #loading select { font-size:.78rem; }
+ #lab #loading .loadTable td:first-child { position:sticky;left:0;background:var(--bg-2);width:116px; }
+ #lab #loading .loadTable th:first-child { position:sticky;left:0;background:var(--bg-2);z-index:1; }
+}
