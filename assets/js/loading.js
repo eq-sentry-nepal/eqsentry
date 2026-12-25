@@ -327,6 +327,7 @@
       const {hit,m}=w.targets[j],r=w.results[state.model],score=r.scores[j],base=w.results[0].scores[j];
       const pos=e=>fmt(e.lat,3)+'° N · '+fmt(e.lon,3)+'° E';
       const values=draw(id('loadCanvas'),mesh,w,j,state.model,state.layer);
+      window.LabAtlas?.compare('loadCanvas',w.main,w.results[state.model].grid,w.targets[j].hit);
       const legend=[t('Brighter cells have more weight.','उज्याला कोषमा बढी भार छ।'),
         t('GPS shortening proxy. White points are sites.','GPS सङ्कुचन अनुमान। सेता बिन्दु स्टेशन हुन्।'),
         t('Slip deficit since the mainshock.','मुख्य धक्कापछिको स्लिप घाटा।'),

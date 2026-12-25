@@ -240,6 +240,7 @@
       const {field,windows}=studies[choice.event],w=windows[choice.window],j=choice.threshold;
       const target=w.targets[j].hit,result=w.results[choice.model],base=w.results[0];
       const high=map(id('geoCanvas'),field,w,cells,choice.model,choice.layer,target);
+      window.LabAtlas?.compare('geoCanvas',w.main,result.grid,target);
       const pos=e=>e.lat.toFixed(3)+'° N · '+e.lon.toFixed(3)+'° E';
       const legend=[
         t('Brighter cells carry more weight. Dark points are earlier events.','उज्याला कोषमा बढी भार छ। गाढा बिन्दु अघिल्ला घटना हुन्।'),

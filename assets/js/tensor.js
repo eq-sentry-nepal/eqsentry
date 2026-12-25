@@ -314,6 +314,7 @@ globalThis.TensorLab.mount=function mount(root,t){
     root.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
     const redraw=()=>draw($('sMap'),run,v,t);
     redraw();
+    window.LabAtlas?.compare('sMap',run.main,s.grid,hit);
     for(const k of ['Model','View','Field','Week','Depth']){
       const id='s'+k;
       $(id).onchange=e=>{

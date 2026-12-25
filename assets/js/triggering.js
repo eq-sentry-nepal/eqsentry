@@ -326,6 +326,7 @@ globalThis.TriggerLab.mount=function mount(root,t){
       ${compare()}${methods(r)}`;
     root.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
     draw($('trMap'),r,v,t);
+    window.LabAtlas?.compare('trMap',r.main,s.grid,hit);
     const change=(id,patch)=>{Object.assign(v,patch);v.probe=runs[v.id].weeks[v.week].scores[v.model].peak;render(id)};
     runs.forEach((_,i)=>$('trCase'+i).onclick=()=>change('trCase'+i,{id:i,week:0}));
     for(const i of [2,3,4])$('trModel'+i).onclick=()=>change('trModel'+i,{model:i});
