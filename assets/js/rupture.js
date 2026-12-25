@@ -246,6 +246,13 @@ globalThis.RuptureLab.mount=function mount(root,t){
     };
     const data=stack.runs.map((r,i)=>[label(i),r.weeks,kinds()[i]]);
     data.splice(2,0,[t('Outside Nepal','नेपाल बाहिर'),pool,t('Primary','मुख्य')],[t('Full radius','पूरा क्षेत्र'),radius,t('Sensitivity','संवेदनशीलता')]);
+    const diagnostic=stack.runs.slice(0,2).map((run,i)=>{
+      const active=run.weeks.filter(w=>w.hit);
+      const negative=active.filter(w=>w.scores[4].stress<0).length;
+      const lower=active.filter(w=>w.scores[4].loss>w.scores[0].loss).length;
+      const peaks=new Set(active.map(w=>w.scores[4].peak)).size;
+      return `<tr><td>${label(i)}</td><td>${negative}/${active.length}</td><td>${lower}/${active.length}</td><td>${peaks}</td></tr>`;
+    }).join('');
     const lines=data.map(([name,weeks,type],i)=>{
       const a=R.summary(weeks,0),s=R.summary(weeks,v.model);
       return `<tr class="${i===2?'chosen':''}"><td>${name}<br><small>${type}</small></td><td>${a.n}/${weeks.length}</td><td>${fmt(a.median)}</td><td>${fmt(s.median)}</td><td>${fmt(a.loss,3)}</td><td>${fmt(s.loss,3)}</td></tr>`;
@@ -255,6 +262,10 @@ globalThis.RuptureLab.mount=function mount(root,t){
       <p>${t('Median miss at','मध्य दूरी त्रुटि')} ${depth} km · Omori <b>${fmt(b.median)} km</b> → ${models()[4]} <b>${fmt(h.median)} km</b>. ${t('The finer model missed by more. The largest change was in Dingri.','सूक्ष्म मोडेलको त्रुटि बढी भयो। सबैभन्दा ठूलो परिवर्तन दिङ्ग्रीमा भयो।')}</p>
       ${table([t('Location model','स्थान मोडेल'),t('Median km','मध्य km'),t('Mean km','औसत km'),'≤50 km',t('Closer / tied / farther','नजिक / बराबर / टाढा'),t('Log loss','लग हानि')],models().map((name,i)=>row(name,pool,i,i===v.model)).join(''))}
       <p class="labSmall">${t('Lower distance and log loss are better. A tie means equal distance. Log loss penalizes a map that assigned little weight to the recorded cell. Weeks within a sequence are correlated.','कम दूरी र लग हानि राम्रो हो। बराबरले उस्तै दूरी जनाउँछ। अभिलेखित कोषमा कम भार हुँदा लग हानि बढ्छ। एउटै शृङ्खलाका साताहरू सम्बन्धित छन्।')}</p>
+      <h3>${t('Why did the peak move?','शिखर किन सर्‍यो?')}</h3>
+      <p class="labSmall">${t('Finite · 5 km at the selected depth. Negative stress reduces a cell’s raw weight. Normalization also matters, so compare each observed cell with its Omori weight.','छानिएको गहिराइमा ५ किमि सतह परीक्षण। ऋणात्मक तनावले कोषको भार घटाउँछ। सामान्यीकरणको असर बुझ्न अभिलेखित कोषको भार ओमोरीसँग तुलना गर्नुहोस्।')}</p>
+      ${table([t('Sequence','शृङ्खला'),t('Negative at event','घटनामा ऋणात्मक'),t('Lower weight','कम भार'),t('Distinct peaks','फरक शिखर')],diagnostic)}
+      <p class="labSmall">${t('The stress field stays fixed while new earthquakes update the baseline. The same peak can recur even when the weights change. Try 15 km depth and compare Dingri again. Stress here is modelled on an assumed plane, not measured at the hypocentre.','नयाँ घटनाले आधार अद्यावधिक गर्छन् तर तनाव स्थिर रहन्छ। भार बदलिए पनि शिखर एउटै हुन सक्छ। १५ किमि गहिराइमा दिङ्ग्री फेरि तुलना गर्नुहोस्। यो अनुमानित सतहमा गणना गरिएको तनाव हो।')}</p>
       <h3>${t('By earthquake','भूकम्पअनुसार')} · ${models()[v.model]}</h3>
       ${table([t('Sequence','शृङ्खला'),t('Active','सक्रिय'),'Omori km',t('Test km','परीक्षण km'),t('Omori loss','ओमोरी हानि'),t('Test loss','परीक्षण हानि')],lines)}
       <p class="labSmall">${t('Distances above are medians. The primary test excludes one event inside Nepal from the Dingri history and outcomes. Full radius includes it. Gorkha and the uniform Chamoli reconstruction stay separate.','माथिका दूरी मध्य मान हुन्। मुख्य परीक्षणमा दिङ्ग्रीको सूचीबाट नेपालभित्रको एक घटना हटाइएको छ। पूरा क्षेत्रमा सो घटना समावेश छ। गोरखा र चमोली छुट्टै छन्।')} ${tag(url('us6000pvwf'),'USGS · M5.0')}</p>
@@ -307,6 +318,8 @@ globalThis.RuptureLab.mount=function mount(root,t){
       <div class="rScore"><div><small>Omori</small><b class="aqua">${fmt(b.miss)}${w.hit?' km':''}</b></div><div><small>${models()[v.model]}</small><b class="orange">${fmt(s.miss)}${w.hit?' km':''}</b></div></div>
       <p>${w.hit?`${s.miss===b.miss?t('Same distance','समान दूरी'):fmt(Math.abs(s.miss-b.miss))+' km '+(s.miss<b.miss?t('closer','नजिक'):t('farther','टाढा'))} · ${tag(url(w.hit.id),'M'+w.hit.m+' · '+date(w.hit.date))}<br>${w.hit.lat}°N · ${w.hit.lon}°E · ${w.hit.z} km`:t('No qualifying event. No distance scored.','योग्य घटना छैन। दूरी गणना भएन।')}</p>
       <p>${t('Model peak','मोडेल शिखर')} · ${fmt(run.main.lat+y/111.2,3)}°N · ${fmt(run.main.lon+x/(111.2*Math.cos(run.main.lat*Math.PI/180)),3)}°E</p>
+      ${w.hit?`<div class="rDiagnostic"><strong>${t('At the observed cell','अभिलेखित कोषमा')}</strong>
+        <p>ΔCFS ${fmt(s.stress,2)} kPa · ${t('cell weight','कोष भार')}<br>Omori ${fmt(100*b.grid[w.index],4)}% → ${fmt(100*s.grid[w.index],4)}%</p></div>`:''}
       <p>${g.type==='scenario'?t('Uniform reconstruction','समान पुनर्निर्माण'):'USGS'} · ${g.nx*g.ny} ${t('patches','खण्ड')} · ${g.strike}° / ${g.dip}° · ${t('mean rake','औसत रेक')} ${fmt(run.field.rake)}°</p></div>
     </div></div>
     <div class="rSection"><div class="rTop"><h3>${label(caseId)} · ${t('Weekly misses','साप्ताहिक त्रुटि')}</h3>
@@ -318,7 +331,7 @@ globalThis.RuptureLab.mount=function mount(root,t){
     const draw=()=>plot(el('rCanvas'),run,v,g,t);
     draw();
     const show=(id,changes)=>{Object.assign(v,changes,{pick:null});render(id)};
-    el('rJump').onclick=e=>{e.preventDefault();el('rCompare').scrollIntoView()};
+    el('rJump').onclick=e=>{e.preventDefault();const box=el('rCompare');box.tabIndex=-1;box.focus({preventScroll:true});box.scrollIntoView()};
     el('rReset').onclick=()=>{caseId=0;Object.assign(v,defaults);load(10)};
     sets.forEach((d,i)=>el('rCase'+i).onclick=()=>{caseId=i;show('rCase'+i,{week:0})});
     el('rDepth').onchange=e=>load((+e.target.value+1)*5);
@@ -341,6 +354,7 @@ globalThis.RuptureLab.mount=function mount(root,t){
     if(focus)el(focus)?.focus({preventScroll:true});
   }
   function failed(){
+    root.inert=false;root.removeAttribute('aria-busy');stack=null;
     root.innerHTML=`<p role="alert">${t('Rupture study unavailable.','भ्रंश अध्ययन उपलब्ध छैन।')}</p><button id="rRetry">${t('Retry','पुनः प्रयास')}</button>`;
     el('rRetry').onclick=init;
   }
@@ -348,8 +362,13 @@ globalThis.RuptureLab.mount=function mount(root,t){
     if(worker)worker.terminate();
     depth=z;
     if(cache.has(z)){stack=cache.get(z);render('rDepth');return}
-    stack=null;
-    root.innerHTML=`<div class="rBusy" role="status">${t('Computing Coulomb stress across four rupture surfaces','चार सतहको कुलम्ब तनाव गणना हुँदैछ')} · ${z} km<progress id="rProgress" max="4" value="0"></progress></div>`;
+    const updating=!!stack;
+    if(updating){
+      root.setAttribute('aria-busy','true');
+      el('rDepth').disabled=true;
+      el('rDepth').insertAdjacentHTML('afterend','<progress id="rProgress" max="4" value="0"></progress>');
+      root.inert=true;
+    }else root.innerHTML=`<div class="rBusy" role="status">${t('Computing Coulomb stress across four rupture surfaces','चार सतहको कुलम्ब तनाव गणना हुँदैछ')} · ${z} km<progress id="rProgress" max="4" value="0"></progress></div>`;
     progress=0;
     const result={runs:[]};
     try{
@@ -360,7 +379,7 @@ globalThis.RuptureLab.mount=function mount(root,t){
         if(radius)result.radius=radius;
         el('rProgress').value=++progress;
         if(progress===sets.length){
-          worker.terminate();stack=result;cache.set(z,result);render();
+          worker.terminate();stack=result;cache.set(z,result);root.inert=false;root.removeAttribute('aria-busy');render(updating?'rDepth':null);
         }
       };
       worker.postMessage({sets,depth:z});
@@ -374,7 +393,7 @@ globalThis.RuptureLab.mount=function mount(root,t){
       load(depth);
     }catch{failed()}
   }
-  document.addEventListener('eq:langchange',()=>{if(stack)render()});
+  document.addEventListener('eq:langchange',()=>{if(stack&&!root.inert)render()});
   init();
 };
 }

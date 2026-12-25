@@ -278,3 +278,22 @@
  #lab .labScroll th:first-child{z-index:2;}
  #lab .rSection table{min-width:560px;}
 }
+
+#lab #rCompare {scroll-margin-top:136px;}
+#lab #rCompare h3:not(:first-child){margin-top:26px;}
+#lab #rupture .rDiagnostic {font-size:.85rem;border-left:2px solid var(--aqua);padding:3px 0 3px 11px;}
+#lab .rDiagnostic strong{display:block;margin-bottom:5px;}
+#lab #rProgress {accent-color:var(--aqua);width:100%;}
+#lab #rupture .rGuide {max-width:none;}
+#lab #rupture .rGuide a {white-space:nowrap;}
+#lab #rupture .rPlot{position:sticky;top:125px;}
+@media(max-width:760px),(max-height:820px){
+ #lab #rupture .rPlot{position:static;}
+}
+@media(max-width:760px){
+ #lab #rupture .rTop:first-child{display:grid;grid-template-columns:1fr auto;gap:8px;}
+ #lab #rupture .rTop:first-child h2{font-size:1.13rem;}
+ #lab #rReset{padding:7px 10px;}
+ #lab #rCompare{scroll-margin-top:112px;}
+ #lab #rCompare .labScroll:after {content:"↔";position:sticky;left:47%;color:var(--ink-soft);font:500 .9rem var(--mono);}
+}
