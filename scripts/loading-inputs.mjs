@@ -1,4 +1,4 @@
-// Rebuild the daily GPS and ERA5-Land study inputs with Node 22.
+// Rebuild the daily GPS and ERA5 study inputs with Node 22.
 // Run from the project root. The website uses a reviewed frozen snapshot.
 import {readFile,writeFile} from 'node:fs/promises';
 const day=86400000,iso=n=>new Date(n*day).toISOString().slice(0,10);
@@ -8,7 +8,7 @@ mains.push((await load('gorkha')).events[0]);
 const studies=mains.map(([id,time,,,x,y])=>({id,x,y,d:Math.floor(time/day),gps:[],water:[]}));
 const errors=[];
 async function get(url){
-  const r=await fetch(url,{signal:AbortSignal.timeout(39000)});
+  const r=await fetch(url,{signal:AbortSignal.timeout(90000)});
   if(!r.ok)throw Error(r.status+' '+(await r.text()).slice(0,120));
   return r.text();
 }
@@ -23,12 +23,11 @@ async function gnss(){
     const c=l.trim().split(/\s+/);
     return {id:c[0],x:+c[2],y:+c[1],first:c[7],last:c[8]};
   }).filter(s=>/^[A-Z0-9]{4}$/.test(s.id)&&s.x>=77&&s.x<=91&&s.y>=23&&s.y<=33);
-  errors.push(sites.filter(s=>s.first<'2024'&&s.last>'2022'&&s.x<86).map(s=>[s.id,s.x,s.y,s.last]));
   const jobs=new Map();
   for(const a of studies){
     const km=s=>Math.hypot((s.x-a.x)*98,(s.y-a.y)*111.2);
-    const near=sites.filter(s=>s.first<=iso(a.d+77)&&s.last>=iso(a.d-7)&&km(s)<=300)
-      .sort((s,t)=>km(s)-km(t)).slice(0,16);
+    const near=sites.filter(s=>s.first<=iso(a.d+77)&&s.last>=iso(a.d-7)&&km(s)<=550)
+      .sort((s,t)=>km(s)-km(t)).slice(0,24);
     for(const s of near){
       if(!jobs.has(s.id))jobs.set(s.id,{s,uses:[]});
       jobs.get(s.id).uses.push(a);
@@ -69,10 +68,11 @@ async function gnss(){
 const era='https://archive-api.open-meteo.com/v1/archive';
 const moisture=['soil_moisture_0_to_7cm','soil_moisture_7_to_28cm','soil_moisture_28_to_100cm','soil_moisture_100_to_255cm'];
 async function hydro(){
-  await Promise.all(studies.map(async a=>{try{
+  const queue=studies.slice();
+  async function worker(){while(queue.length){const a=queue.shift();try{
     const p=range(9).map(i=>[+(a.x+1.6*(i%3-1)).toFixed(2),+(a.y+1.5*(Math.floor(i/3)-1)).toFixed(2)]);
     const query=new URLSearchParams({longitude:p.map(q=>q[0]).join(),latitude:p.map(q=>q[1]).join(),
-      start_date:iso(a.d-120),end_date:iso(a.d+76),models:'era5_land',timezone:'GMT',
+      start_date:iso(a.d-120),end_date:iso(a.d+76),models:'era5',timezone:'GMT',
       hourly:[...moisture,'precipitation'].join()});
     const result=JSON.parse(await get(era+'?'+query));
     if(result.length!==9)throw Error('Incomplete grid');
@@ -92,23 +92,10 @@ async function hydro(){
         mean(base.map(v=>v[j]))).toFixed(2)));
       return [+x.toFixed(3),+y.toFixed(3),delta];
     });
-  }catch(e){errors.push(a.id+' '+e.message)}}))
+  }catch(e){errors.push(a.id+' '+e.message)}}}
+  await Promise.all([worker(),worker()]);
 }
-
-async function test(tag,link){
-  try{
-    const x=await get(link);errors.push([tag,x.length,x.slice(0,155),x.slice(-105)])
-  }catch(e){errors.push([tag,e.message])}
-}
-const tests=[
- ['power','https://power.larc.nasa.gov/api/temporal/daily/point?parameters=PRECTOTCORR,GWETROOT&community=AG&longitude=81.24&latitude=29.49&start=20230701&end=20231225&format=JSON&time-standard=UTC'],
- ['era','https://archive-api.open-meteo.com/v1/archive?latitude=29.49&longitude=81.24&start_date=2023-10-01&end_date=2023-10-10&daily=precipitation_sum&timezone=GMT&models=era5_land'],
- ['oldgps','https://geodesy.unr.edu/gps_timeseries/IGS14/tenv3/plates/IN/NPGJ.IN.tenv3'],
- ['ngl','https://geodesy.unr.edu/gps_timeseries/IGS20/tenv3/IN/NPGJ.IN.tenv3'],
- ['hold','https://geodesy.unr.edu/NGLStationPages/DataHoldings14.txt'],
- ['powerReg','https://power.larc.nasa.gov/api/temporal/daily/regional?parameters=PRECTOTCORR&community=AG&longitude-min=79&longitude-max=83&latitude-min=27&latitude-max=31&start=20230701&end=20231225&format=JSON&time-standard=UTC']
-];
-await Promise.all([gnss().catch(e=>errors.push('GPS '+e.message)),hydro(),...tests.map(x=>test(...x))]);
-const data={holdings,series,era,gpsFields:'site lon lat [east_mm north_mm previous_days current_days] by week',
+await Promise.all([gnss().catch(e=>errors.push('GPS '+e.message)),hydro()]);
+const data={model:'ERA5 via Open-Meteo, CC BY 4.0. Regional weekly anomalies and experimental recharge model.',holdings,series,era,gpsFields:'site lon lat [east_mm north_mm previous_days current_days] by week',
   waterFields:'lon lat [soil_change_mm modelled_groundwater_change_mm] by week',studies,errors};
 await writeFile(process.argv[2]||'loading-review.json',JSON.stringify(data)+'\n');
