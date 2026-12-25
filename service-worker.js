@@ -1,8 +1,9 @@
 /* EQ Sentry service worker — offline app shell.
    Preparedness guidance and emergency numbers stay available even with no
    network (critical right after a quake). Live USGS data is never cached. */
-const VERSION = "eqsentry-v56";
+const VERSION = "eqsentry-v57";
 const SHELL = [
+  "assets/js/epicentres.js", "assets/css/epicentres.css", "data/atlas-peaks.json",
   "assets/js/atlas.js", "assets/css/atlas.css", "data/terrain.json", "data/places.json",
   "assets/js/triggering.js", "data/triggering.json",
   "assets/js/tensor.js", "data/receivers.json",
