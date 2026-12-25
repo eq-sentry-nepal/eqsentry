@@ -111,7 +111,7 @@
         if(x<0||y<0||x>w||y>h)continue;
         ctx.font='bold 13px system-ui';
         const len=ctx.measureText(label).width+20;
-        const sign=endpoints.length===2&&y<=endpoints[1-Number(!diamond)][0][1]?-1:1;
+        const sign=endpoints.length===2&&(y<endpoints[diamond?1:0][0][1]||(!diamond&&y===endpoints[0][0][1]))?-1:1;
         for(const dy of [sign*38,-sign*38,sign*70,-sign*70,0]){
           const mid=y+dy;
           let done=false;
@@ -134,9 +134,15 @@
         const [x,y]=screen(xy(lon,lat));if(x<8||x>w-8||y<15||y>h-15)continue;
         const font='600 12px system-ui';ctx.font=font;
         const l=ctx.measureText(name).width;
-        if(!free(x-9,y-14,x+l+16,y+14))continue;
-        boxes.push([x-12,y-17,x+l+20,y+17]);
-        dot([x,y],3,'#fff');ink(name,x+7,y,'#f4fbff',font);
+        if(!free(x-5,y-5,x+5,y+5))continue;
+        // Try both sides, then above and below in narrow viewports.
+        const left=limit(x-l/2,10,w-l-10);
+        const label=[[x+8,y],[x-l-8,y],[left,y+16],[left,y-16]]
+          .find(([u,v])=>free(u-4,v-9,u+l+4,v+9));
+        if(!label)continue;
+        const [u,v]=label;
+        boxes.push([x-6,y-6,x+6,y+6],[u-8,v-12,u+l+8,v+12]);
+        dot([x,y],3,'#fff');ink(name,u,v,'#f4fbff',font);
       }
       const size=[.5,1,2,5,10,20,50,100,200,500,1000].filter(k=>k*scale<w*.22).pop()||.5;
       const font='bold 12px system-ui';
@@ -154,6 +160,17 @@
     for(const b of host.querySelectorAll('[data-layer]'))b.onclick=()=>{
       const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);
       if(b.dataset.layer==='heat')heat=on;else prior=on;
+      if(b.dataset.layer==='past'){
+        reset();redraw();
+        if(on){
+          const all=[one,two,...history.map(e=>e.pos)];
+          const span=k=>[Math.min(...all.map(p=>p[k])),Math.max(...all.map(p=>p[k]))];
+          const [x1,x2]=span(0),[y1,y2]=span(1);
+          cx=(x1+x2)/2;cy=(y1+y2)/2;
+          zoom=Math.min(1,(canvas.clientWidth-110)/Math.max(1,(x2-x1)*scale/zoom),
+            (canvas.clientHeight-155)/Math.max(1,(y2-y1)*scale/zoom));
+        }
+      }
       hint();redraw();
     };
     canvas.onkeydown=e=>{
@@ -230,13 +247,16 @@
     });
     $('aPeek').textContent=text(week);
     $('aBack').disabled=!week;$('aNext').disabled=week===runs.length-1;
+    ranks(hit);
+    if(focus)$(focus).querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
+  function ranks(hit){
     const differences=choices().map((_,i)=>miss(i,week));
     const top=Math.max(1,...differences.filter(Number.isFinite));
     $('aRanks').innerHTML=choices().map(([name],i)=>`<button aria-pressed="${model===i}"><span>${name}</span><i><em style="width:${100*(differences[i]||0)/top}%"></em></i>
       <b>${hit?km(differences[i]):'–'}</b></button>`).join('');
     [...$('aRanks').children].forEach((b,i)=>b.onclick=()=>{model=i;render('aRanks')});
     $('aNote').textContent=hit?t('Select a model to see its location above. Shorter bars are closer for this week only.','माथि हेर्न मोडेल छान्नुहोस्। छोटो धर्का यो सातामा नजिक छ।'):none();
-    if(focus)$(focus).querySelector('[aria-pressed=true]').focus({preventScroll:true});
   }
   function layout(){
     root.innerHTML=`<div class="aControls">
@@ -249,14 +269,18 @@
       <div class="aCharts">
         <section><h2>${t('How close was each week?','हरेक साता कति नजिक थियो?')}</h2>
         <p>${t('Choose a bar. Height shows distance in km. A dash means no M4.5+ event.','धर्का छान्नुहोस्। उचाइ किमिमा दूरी हो। ड्यासले ४.५ वा माथिको घटना छैन जनाउँछ।')}</p>
-        <div id="aBars"></div><div class="aAxis">${t('Days after the main earthquake','मुख्य भूकम्पपछिका दिन')}</div><output id="aPeek"></output></section>
-        <section><h2>${t('Compare models','मोडेल तुलना')}</h2><div id="aDates"></div><div id="aRanks"></div><p id="aNote"></p></section>
+        <div id="aBars"></div><div class="aAxis">${t('Days after the main earthquake','मुख्य भूकम्पपछिका दिन')}</div><output id="aPeek"></output><button class="aReturn">${t('See this week on the map','यो साता नक्सामा हेर्नुहोस्')} ↑</button></section>
+        <section><h2>${t('Compare models','मोडेल तुलना')}</h2><div id="aDates"></div><div id="aRanks"></div><p id="aNote"></p><button class="aReturn">${t('See this model on the map','यो मोडेल नक्सामा हेर्नुहोस्')} ↑</button></section>
       </div>
       <details class="aGuide"><summary>${t('What do the map and numbers mean?','नक्सा र अङ्कको अर्थ के हो?')}</summary>
       <p>${t('An epicentre is the point on the surface directly above where a quake begins. Magnitude (M) describes its size. Depth is how far below the surface it began.','अधिकेन्द्र भूकम्प सुरु भएको स्थानको ठीक माथि सतहको बिन्दु हो। म्याग्निच्युडले आकार र गहिराइले सतहमुनिको दूरी देखाउँछ।')}</p>
       <p>${t('We start seven days after the main earthquake and replay 11 weeks within 250 km. Each week ends at the start of the next one. We compare the highest-weight point on a 10 km grid with the first event of magnitude 4.5 or larger. Nearby earthquakes can be unrelated.','मुख्य भूकम्पको सात दिनपछि २५० किमिभित्र ११ साताको परीक्षण गर्छौँ। हरेक साता अर्को साता सुरु हुँदा सकिन्छ। १० किमि ग्रिडको सर्वाधिक भार हुने बिन्दु र पहिलो ४.५ वा ठूलो घटनाको स्थान तुलना गर्छौँ। नजिकका भूकम्प असम्बन्धित पनि हुन सक्छन्।')}</p>
       <p>${t('These historical replays use revised records. Four sequences include additional stress models as they load. The Dingri comparison excludes one event inside Nepal. A close match in one week cannot establish forecasting skill.','ऐतिहासिक परीक्षणमा संशोधित अभिलेख प्रयोग हुन्छ। चार शृङ्खलामा थप तनाव मोडेल उपलब्ध हुन्छन्। दिङ्ग्रीमा नेपालभित्रको एक घटना हटाइएको छ। एक साताको नतिजाले भविष्यवाणी गर्ने क्षमता प्रमाणित गर्दैन।')}</p>
       <a href="#triggering">${t('Explore the triggering models','उत्तेजन मोडेल हेर्नुहोस्')} →</a></details>`;
+    root.querySelectorAll('.aReturn').forEach(button=>button.onclick=()=>{
+      $('aGeo').querySelector('canvas').focus({preventScroll:true});
+      $('aGeo').scrollIntoView({block:'center'});
+    });
     $('aCase').onchange=e=>{
       index=+e.target.value;
       week=Math.max(0,studies[index].runs.findIndex(r=>r.targets[0].hit));
@@ -283,8 +307,7 @@
         if(study===studies[index]){
           $('aModel').innerHTML=options(choices().map(v=>v[0]));
           $('aModel').value=model;
-          if(!root.contains(document.activeElement))render();
-          else $('aModel').addEventListener('focus',()=>render(),{once:true});
+          ranks(study.runs[week].targets[0].hit);
         }
         if(++done===sets.length)stop();
       };
@@ -387,7 +410,7 @@
   }
   function graph(table){
     const scroll=table.closest('.labScroll');
-    if(!scroll||!table.tHead||!table.tBodies.length)return;
+    if(!scroll||!table.tHead?.rows.length||!table.tBodies.length)return;
     const names=[...table.tHead.rows[0].cells].map(c=>c.textContent.trim());
     const rows=[...table.tBodies[0].rows].filter(r=>r.cells.length===names.length);
     const number=s=>{

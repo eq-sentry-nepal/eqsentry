@@ -119,3 +119,12 @@
  #lab #aInfo{grid-template-columns:1fr}
  #lab .aMap button{font-size:.68rem}
 }
+
+#lab :is(aside,.labScroll,.aValues){scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+#lab .aCharts .aReturn{color:var(--aqua);display:block;font-size:.81rem;background:transparent;border:0;margin:8px auto 0;min-height:38px}
+#lab .aCharts .aReturn:hover{text-decoration:underline}
+#lab .aMap canvas{scroll-margin-top:125px}
+@media(max-width:580px){
+ #lab .aCharts .aReturn{min-height:44px}
+ #lab .aMap canvas{touch-action:pan-y}
+}
