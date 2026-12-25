@@ -117,9 +117,12 @@ function draw(canvas,run,v,t){
   const cells=globalThis.GorkhaTrials.cells,cs=globalThis.TensorLab.components;
   const w=run.weeks[v.week],s=w.scores[v.model],layer=run.layers[v.depth];
   const ctx=canvas.getContext('2d'),angle=v.yaw*Math.PI/180;
-  const stack=v.view===0,unit=stack?.56:.92;
+  const farthest=Math.max(...[cells[s.peak],cells[w.scores[0].peak],w.hit?.pos||[0,0],cells[w.index]||[0,0]].map(p=>Math.hypot(...p)));
+  const extent=v.area?250:Math.min(250,Math.max(100,Math.ceil((farthest+12)/25)*25));
+  const stack=v.view===0,unit=(stack?192:225)/extent;
+  if(Math.hypot(...cells[v.cell])>extent)v.cell=s.peak;
   ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,600,550);
-  const xy=([x,y],k)=>stack?[300+unit*(x*Math.cos(angle)-y*Math.sin(angle)),122+151*k-unit*.49*(y*Math.cos(angle)+x*Math.sin(angle))]:[300+x*unit,270-y*unit];
+  const xy=([x,y],k)=>stack?[300+unit*(x*Math.cos(angle)-y*Math.sin(angle)),122+151*k-unit*.34*(y*Math.cos(angle)+x*Math.sin(angle))]:[300+x*unit,270-y*unit];
   const path=(arr,fill,stroke,width=1)=>{
     ctx.beginPath();arr.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();
     if(fill){ctx.fillStyle=fill;ctx.fill()}
@@ -131,7 +134,8 @@ function draw(canvas,run,v,t){
   const value=(l,i)=>v.field===0?l.variable[i]:v.field===1?l.fixed[i]:weight?s.grid[i]:l.matrix[i][v.field-3];
   const colour=n=>weight?mixed([19,42,67],[79,242,224],Math.sqrt(n/largest)):
     mixed([27,48,74],n<0?[54,149,255]:[255,101,58],Math.tanh(Math.abs(n)/80));
-  const probes=[],extent=250;
+  const probes=[];
+  document.getElementById('sExtent').textContent=t('Radius','त्रिज्या')+' '+extent+' km';
   function mark(p,k,kind){
     const [x,y]=xy(p,k);
     
@@ -148,16 +152,17 @@ function draw(canvas,run,v,t){
     const l=run.layers[k];
     cells.forEach(([x,y],i)=>{
       
+      if(Math.hypot(x,y)>extent)return;
       const rect=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>xy([x+5.25*a,y+5.25*b],k));
       path(rect,colour(value(l,i)),null);
       probes.push([...xy([x,y],k),k,i]);
     });
     if(!stack){
-      for(let r=-250;r<=250;r+=50){
-        path([xy([r,-250],k),xy([r,250],k)],null,'#bdddfa35');
-        path([xy([-250,r],k),xy([250,r],k)],null,'#bdddfa35');
+      for(let r=-Math.floor(extent/50)*50;r<=extent;r+=50){
+        path([xy([r,-extent],k),xy([r,extent],k)],null,'#bdddfa35');
+        path([xy([-extent,r],k),xy([extent,r],k)],null,'#bdddfa35');
       }
-      const count=run.events.filter(e=>Math.abs(e.x)<250&&Math.abs(e.y)<250);
+      const count=run.events.filter(e=>Math.hypot(e.x,e.y)<=extent);
       for(const e of count){
         const [x,y]=xy([e.x,e.y],k);
         for(const [strike] of e.planes){
@@ -175,12 +180,12 @@ function draw(canvas,run,v,t){
     }
   }
   if(stack){
-    const [x,y]=xy([0,100],0),dx=(x-300)*.52,dy=(y-122)*.52;
+    const [x,y]=xy([0,extent*.4],0),dx=(x-300)*.52,dy=(y-122)*.52;
     path([[523,66],[523+dx,66+dy]],null,'#9adcec',2);
     text('N',518+dx,61+dy);
   }else{
     text('↑ N',530,36);
-    ctx.fillStyle='#bae1ee';ctx.fillRect(70,530,50*unit,3);text('50 km',147,537);
+    ctx.fillStyle='#bae1ee';ctx.fillRect(70,530,50*unit,3);text('50 km',80+50*unit,537);
   }
   text(weight?t('2D weight','२डी भार'):v.field<2?'ΔCFS':cs[v.field-3],10,stack?30:62);
   const update=(i,k)=>{
@@ -210,7 +215,7 @@ function draw(canvas,run,v,t){
 }
 globalThis.TensorLab.mount=function mount(root,t){
   const T=globalThis.TensorLab,R=globalThis.RuptureLab,$=id=>document.getElementById(id);
-  const runs=[],state={week:0,view:0,yaw:23,depth:1,field:0,model:4,cell:0};
+  const runs=[],state={week:0,view:0,area:0,yaw:23,depth:1,field:0,model:4,cell:0};
   let index=1,worker;
   const names=()=>['Omori',t('Fixed · 10 km','स्थिर · १० किमि'),t('Variable · 10 km','परिवर्तनशील · १० किमि'),t('Fixed · 3 depths','स्थिर · ३ गहिराइ'),t('Variable · 3 depths','परिवर्तनशील · ३ गहिराइ')];
   const cases=()=>[t('Kashmir','कश्मीर')+' 2005',t('Dingri','दिङ्ग्री')+' 2025',t('Gorkha','गोरखा')+' 2015',t('Chamoli','चमोली')+' 1999'];
@@ -279,6 +284,7 @@ globalThis.TensorLab.mount=function mount(root,t){
       <div class="rFrame">
       <div class="rPlot">
       <div class="rKey">${v.field===2?t('Higher weight in teal · same 2D map at every depth','हरियोमा बढी भार · सबै गहिराइमा एउटै नक्सा'):`<span style="color:#9bc8ff">− ${t('Negative','ऋणात्मक')}</span><span style="color:#ffa78c">+ ${t('Positive','धनात्मक')}</span> ${labels[v.field]} · kPa`}</div>
+      <div class="sRange"><span id="sExtent"></span><button id="sRangeToggle">${v.area?t('Fit to events','घटनामा मिलाउनुहोस्'):t('Full area','पूरा क्षेत्र')}</button></div>
       <canvas width="1200" height="1100" id="sMap" role="img" tabindex="0" aria-label="${cases()[index]} · ${labels[v.field]}" aria-describedby="sRead sHelp"></canvas>
       <div class="rKey"><span>◆ ${t('Model','मोडेल')}</span><span style="color:#72f5fe">□ Omori</span><span style="color:#ffde75">● ${t('Observed','अवलोकन')}</span><span>○ ${t('Probe','जाँच')}</span></div>
       <p id="sHelp" class="rCaption">${t('Tap a cell or use the arrow keys. Markers project horizontal locations onto the selected slice. Depth spacing is exaggerated.','कोष थिच्नुहोस् वा तीर बटन प्रयोग गर्नुहोस्। चिह्नले चयनित तहमा तेर्सो स्थान देखाउँछन्। गहिराइको दूरी ठूलो देखाइएको छ।')} ${v.view?t('Short lines show both candidate strikes.','छोटा रेखाले दुवै सम्भावित स्ट्राइक देखाउँछन्।'):''}</p>
@@ -316,6 +322,7 @@ globalThis.TensorLab.mount=function mount(root,t){
         render(id);
       };
     }
+    $('sRangeToggle').onclick=()=>{v.area=1-v.area;render('sRangeToggle')};
     if($('sYaw'))$('sYaw').oninput=e=>{v.yaw=+e.target.value;$('sDegree').textContent=v.yaw+'°';redraw()};
     cases().forEach((_,i)=>$('sCase'+i).onclick=()=>{index=i;v.week=0;v.cell=runs[i].weeks[0].scores[v.model].peak;render('sCase'+i)});
     $('sJump').onclick=()=>{$('sComparison').tabIndex=-1;$('sComparison').focus({preventScroll:true});$('sComparison').scrollIntoView()};

@@ -335,3 +335,11 @@
  #lab #tensor .rOptions label:has(#sField) {grid-column:1/-1;}
  #lab #tensor .rSection{scroll-margin-top:111px;}
 }
+
+#lab #tensor {scroll-margin-top:132px;}
+#lab #tensor .sRange {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;font:500 .78rem var(--mono);color:#c8dbf2;}
+#lab #tensor #sRangeToggle {padding:4px 10px;background:#142339;color:#99edf1;font-size:.77rem;min-height:36px;border-color:#36516c;}
+@media(max-width:760px){
+ #lab #tensor .rOptions p {grid-column:1/-1;}
+ #lab #tensor {scroll-margin-top:115px;}
+}
