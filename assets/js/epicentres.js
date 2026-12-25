@@ -49,7 +49,7 @@
   }
   let cleanup;
   function close(){cleanup?.();cleanup=null}
-  let tileMode=false;
+  let tileMode=false,roads=true;
   function show(root,api){
     const {studies,peaks,index,week,t,km,date,label,credits,pick}=api;
     const {seq,runs}=studies[index],main=seq[0],hit=runs[week].targets[0].hit;
@@ -69,7 +69,8 @@
     const actualLink=hit?`<a href="https://earthquake.usgs.gov/earthquakes/eventpage/${hit.id}" target="_blank" rel="noopener">★ ${actual} · ${date(hit.date,true)} ↗</a>`:none;
     const compare=hit?t('Closest to the epicentre','अधिकेन्द्रको सबैभन्दा नजिक'):t('Locations only','स्थानहरू मात्र');
     const count=total+t(' models',' मोडेल')+' · '+groups.length+t(' locations',' स्थान');
-    const street=window.L&&window.EQ_BASEMAP?.()&&(/key=/.test(window.EQ_BASEMAP())||!window.EQ_BASEMAP().includes('cartocdn.com'));
+    const street=window.L&&window.EQ_BASEMAP?.()&&
+      !!new URL(window.EQ_BASEMAP(),location.href).searchParams.get('key');
     root.innerHTML=`<div class="mcShell">
       <div class="mcMain">
         <div class="mcHead"><span>${actualLink}</span><span>${count}</span></div>
@@ -79,23 +80,25 @@
           <div id="mcPins">${groups.map(g=>`<button aria-label="${g.letter} · ${short(g)}${hit?' · '+km(g.error):''}" title="${g.keys.map(name).join(', ')}">${badge(g)}</button>`).join('')}
           ${hit?`<button class="mcStar" aria-label="${actual}" title="${coords(hit.pos)}">★</button><span id="mcActual">${actual}</span>`:''}</div>
           <div class="mcActions"><button id="mcFit">${t('Fit all','सबै हेर्नुहोस्')}</button>
+          <button id="mcRoads" aria-pressed="${roads}">${t('Roads','सडक')}</button>
           ${street?`<button id="mcTiles">${t('Streets','सडक')}</button>`:''}</div>
           <div class="mcZoom"><button aria-label="${t('Zoom in','ठूलो बनाउनुहोस्')}">+</button><button aria-label="${t('Zoom out','सानो बनाउनुहोस्')}">−</button><button aria-label="${t('Expand map','नक्सा फैलाउनुहोस्')}">⛶</button></div>
           <span id="mcScale"></span>
+          <div id="mcPanel"><b>${actualLink}</b><div id="mcFocus"></div></div>
         </div>
         <div class="mcRead" id="mcRead" aria-live="polite"></div>
       </div>
       <section class="mcSide">
         <div class="mcWinner" aria-live="polite">
           <span>${compare}</span>
-          <h2>${hit?title(winners):t('No distance to rank','तुलना गर्ने दूरी छैन')}</h2>
+          <h2>${hit&&winners.length===2?winners.map(name).join(' + '):hit?title(winners):t('No distance to rank','तुलना गर्ने दूरी छैन')}</h2>
           ${hit?`<strong>${km(groups[0].error)}</strong> <small>${t('away','टाढा')}</small>`:''}
         </div>
         <div class="mcOrder">${hit?t('Nearest first','नजिकदेखि टाढा'):t('Model locations','मोडेलका स्थान')}<span>${t('Select a row','पङ्क्ति छान्नुहोस्')}</span></div>
         <div id="mcList">${groups.map(g=>`<button aria-pressed="false">${badge(g)}<span>${short(g)}</span><b>${hit?km(g.error):'—'}</b></button>`).join('')}</div>
       </section>
     </div>
-    <div class="mcFoot"><span>${t('Each letter marks one location. A multicolour ring means several models chose it.','हरेक अक्षर एउटा स्थान हो। धेरै रङ भएको घेरामा धेरै मोडेलको स्थान एउटै छ।')}</span>${credits()}</div>
+    <div class="mcFoot"><span>${t('Each letter is one location. A multicolour ring means models agree. Tap it to see their names.','हरेक अक्षर एउटा स्थान हो। धेरै रङ भएको घेरामा धेरै मोडेलको स्थान एउटै छ। नाम हेर्न छुनुहोस्।')}</span>${credits().replace('</details>','<p>'+t('Pale lines show simplified regional roads from Natural Earth. These lines are for orientation only.','हल्का रेखा न्याचुरल अर्थका सरलीकृत सडक हुन्। यी स्थान चिन्न मात्र हुन्।')+'</p></details>')}</div>
     <section class="mcKeys"><div class="mcTitle"><h2>${t('Which models landed together?','कुन मोडेल एउटै स्थानमा परे?')}</h2><span>${t('Pick a group to highlight it on the map.','नक्सामा हेर्न समूह छान्नुहोस्।')}</span></div>
       <div id="mcGroups">${groups.map(g=>`<button>${badge(g)}<span>${g.keys.map(colorName).join('')}</span><b>${hit?km(g.error):'—'}</b></button>`).join('')}</div>
     </section>
@@ -119,6 +122,7 @@
       $('mcRead').innerHTML=g?`<b>${g.letter} · ${short(g)} ${hit?' · '+km(g.error):''}</b> <span>${coords(g.pos)}</span>`:
         hit?`<b>★ ${actual} · ${km(hit.z)} ${t('deep','गहिरो')}</b> <span>${coords(hit.pos)}</span>`:none;
       if(g?.keys.length>1)$('mcRead').innerHTML+=`<div>${g.keys.map(colorName).join('')}</div>`;
+      $('mcFocus').innerHTML=$('mcRead').innerHTML;
       if(from==='group'||(from==='list'&&innerWidth<=850))$('mcScene').scrollIntoView({block:'center'});
       if(from&&g)viewport.reveal(g.pos);
       if(from)viewport.draw();
@@ -175,7 +179,7 @@
       w=box.clientWidth;h=box.clientHeight;
       if(map){
         map.invalidateSize({pan:false});
-        map.fitBounds(bounds,{paddingTopLeft:[44,86],paddingBottomRight:[67,65],maxZoom:9.5,animate:false});
+        map.fitBounds(bounds,{paddingTopLeft:[44,86],paddingBottomRight:[67,box.classList.contains('mcWide')?155:65],maxZoom:9.1,animate:false});
       }else{
         const spans=[0,1].map(i=>[Math.min(...coords.map(p=>p[i])),Math.max(...coords.map(p=>p[i]))]);
         center=spans.map(([a,b])=>(a+b)/2);
@@ -204,13 +208,15 @@
           ctx.drawImage(img,0,i*img.height/128,img.width,img.height/128,x,top,width,bottom-top+.5);
         }
       }
-      for(const key of ['rivers','borders']){
+      for(const key of roads?['roads','rivers','borders']:['rivers','borders']){
         ctx.beginPath();
-        for(const points of places?.[key]||[])points.forEach(([lon,lat],i)=>{
-          const p=project([lat,lon]);if(i)ctx.lineTo(...p);else ctx.moveTo(...p);
-        });
-        ctx.setLineDash(key==='rivers'?[]:[6,5]);ctx.strokeStyle=key==='rivers'?'#7fcfff99':'#ffedba99';
-        ctx.lineWidth=1.4;ctx.stroke();ctx.setLineDash([]);
+        for(const points of places?.[key]||[]){
+          const p=points.map(([lon,lat])=>project([lat,lon]));
+          if(p.every(v=>v[0]<0)||p.every(v=>v[0]>w)||p.every(v=>v[1]<0)||p.every(v=>v[1]>h))continue;
+          p.forEach((v,i)=>{if(i)ctx.lineTo(...v);else ctx.moveTo(...v)});
+        }
+        ctx.setLineDash(key==='borders'?[6,5]:[]);ctx.strokeStyle=key==='roads'?'#d7e2e97a':key==='rivers'?'#70c7f7cd':'#ffedba99';
+        ctx.lineWidth=key==='roads'?1:1.4;ctx.stroke();ctx.setLineDash([]);
       }
     }
     function draw(){
@@ -222,7 +228,7 @@
       ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
       if(!layer)background();
       const pts=coords.map(project),star=hit&&pts.at(-1);
-      const boxes=[[0,0,street?173:90,57],[w-60,0,w,150],[0,h-40,w,h]];
+      const boxes=[[0,0,street?225:153,57],[w-60,0,w,150],[0,h-40,w,h]];
       const free=(x,y,r,s)=>x>4&&y>4&&r<w-4&&s<h-4&&!boxes.some(([a,b,c,d])=>x<c&&r>a&&y<d&&s>b);
       const place=(el,x,y)=>{el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`};
       const near=(x,y,r)=>[x-r,y-r,x+r,y+r];
@@ -235,6 +241,14 @@
         place(pins.at(-1),...star);boxes.push(near(...star,21));
       }
       const onScreen=([x,y])=>x>=0&&x<=w&&y>=0&&y<=h;
+      if(star){
+        const tag=$('mcActual'),[x,y]=star,a=tag.offsetWidth/2;
+        tag.style.visibility='hidden';
+        if(onScreen(star))for(const [u,v] of [[x,y-39],[x,y+39],[x-a-25,y],[x+a+25,y],[clamp(x,a+9,w-a-9),y-54],[clamp(x,a+9,w-a-9),y+54],[clamp(x,a+9,w-a-9),y-74],[clamp(x,a+9,w-a-9),y+74]]){
+          const rect=[u-a-3,v-14,u+a+3,v+14];
+          if(free(...rect)&&!pts.some(([m,n])=>Math.abs(m-u)<a+8&&Math.abs(n-v)<21)){place(tag,u,v);tag.style.visibility='visible';boxes.push(rect);break}
+        }
+      }
       const occupied=pts.slice(0,groups.length).map(p=>near(...p,5));
       const spots=groups.map((g,i)=>{
         const [x,y]=pts[i];
@@ -260,14 +274,6 @@
       groups.forEach((g,i)=>{
         circle(pts[i],5,'#061625');circle(pts[i],3.5,colour(g.keys[0]));
       });
-      if(star){
-        const tag=$('mcActual'),[x,y]=star,a=tag.offsetWidth/2;
-        tag.style.visibility='hidden';
-        if(onScreen(star))for(const [u,v] of [[x,y-39],[x,y+39],[x-a-25,y],[x+a+25,y],[clamp(x,a+9,w-a-9),y-54],[clamp(x,a+9,w-a-9),y+54]]){
-          const rect=[u-a-3,v-14,u+a+3,v+14];
-          if(free(...rect)){place(tag,u,v);tag.style.visibility='visible';boxes.push(rect);break}
-        }
-      }
       if(!layer){
         ctx.font='600 12px system-ui';ctx.lineJoin='round';ctx.textBaseline='middle';
         for(const [lon,lat,name] of terrain().places?.towns||[]){
@@ -294,7 +300,7 @@
         layer=L.tileLayer(window.EQ_BASEMAP(),{maxZoom:14}).addTo(map);
         layer.once('tileerror',()=>{tileMode=false;tiles()});
       }
-      $('mcTiles').setAttribute('aria-pressed',String(!!layer));
+      $('mcTiles').setAttribute('aria-pressed',String(!!layer));$('mcRoads').hidden=!!layer;
       schedule();
     }
     if(street){
@@ -302,6 +308,7 @@
       document.addEventListener('eq:themechange',tiles);
       box.insertAdjacentHTML('beforeend','<span class="mcSource">© <a href="https://www.openstreetmap.org/copyright">OSM</a> · <a href="https://carto.com/">CARTO</a></span>');
     }
+    $('mcRoads').onclick=()=>{roads=!roads;$('mcRoads').setAttribute('aria-pressed',roads);schedule()};
     const observer=new ResizeObserver(fit);
     fit();observer.observe(box);tiles();
     canvas.redraw=schedule;

@@ -87,3 +87,13 @@ body:has(.mcWide){overflow:hidden}
  .mcRead .mcName{font-size:.76rem}
  #lab .mcFoot{font-size:.78rem}
 }
+
+#lab #mcScene #mcRoads[aria-pressed=true]{background:#14465ce6}
+#mcPanel{display:none}
+#mcScene.mcWide #mcPanel{position:absolute;display:block;left:50%;bottom:12px;transform:translateX(-50%);background:#0a1c30f5;padding:11px 16px;border-radius:13px;max-height:26vh;overflow-y:auto;max-width:calc(100% - 32px);width:510px;font-size:.8rem;color:white;line-height:1.5;scrollbar-width:thin}
+#lab #mcPanel a{color:#ffe27b}
+#mcFocus>span{color:#b4c7d9;display:block}
+#mcScene.mcWide #mcScale{bottom:calc(26vh + 17px)}
+.mcRead>div{scrollbar-color:#577289 transparent}
+#lab .mcWinner h2{overflow-wrap:anywhere}
+@media(max-width:580px){#lab #mcScene .mcActions button{font-size:.75rem;padding-inline:9px}}
