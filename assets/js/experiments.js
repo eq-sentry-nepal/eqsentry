@@ -240,6 +240,7 @@
     if(targets[0].hit)ring(targets[0].hit.pos,5,'#ff9259',true);
     ctx.fillStyle='#e6f2fa';ctx.font='12px monospace';ctx.fillText('N ↑',-181,-149);
     ctx.fillText('100 km',-181,146);ctx.fillRect(-181,152,63,2);ctx.fillText('R 250 km',119,155);
+    window.LabAtlas?.compare("trialDensity",seq[0],state.model?model.grid:null,targets[0].hit);
     el("trialRows").innerHTML=names().map((name,i)=>'<tr class="'+(i===state.model?'selected':'')+'"><td>'+name+'</td>'+
       [0,1].map(j=>'<td>'+agg(i,j,'brier')+'</td><td>'+agg(i,j,'loss')+'</td>').join('')+'</tr>').join('');
   }
@@ -302,7 +303,7 @@
     return `<div class="trialCard"><h3>${title}</h3>
       <b><span style="color:var(--iris)">${metric("base")}</span> → <span class="aqua">${metric("plus")}</span></b>
       ${p((annual?tr('Mean absolute error · 15 years','औसत निरपेक्ष त्रुटि · १५ वर्ष'):'Brier · 14 / 76 '+tr('days with events','दिनमा घटना'))+' · ↓')}
-      <svg viewBox="0 0 340 116" role="img" aria-label="${title}">
+      <svg data-rotation='${JSON.stringify(rows.map((r,i)=>[annual?2000+i:14+i,r.y,r.base,r.plus]))}' viewBox="0 0 340 116" role="img" aria-label="${title}">
       ${lines+marks}<text y="15">${max}</text><text y="95">0</text>
       <text x="12" y="112">${annual?'2000':'D14'}</text><text x="330" text-anchor="end" y="112">${annual?'2014':'D89'}</text></svg>
       ${p(description)}</div>`;

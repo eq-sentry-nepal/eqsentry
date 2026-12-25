@@ -11,12 +11,13 @@
   <link rel="canonical" href="https://www.eqsentry.com/lab.html">
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="assets/css/lab.css">
+  <link rel="stylesheet" href="assets/css/atlas.css">
   <script type="application/json" id="page-i18n">
 {
     "en": {
         "lab.title": "Himalayan earthquake replays",
         "lab.askOriginal": "Aftershock counts, stations and waveforms",
-        "lab.ask": "Choose a study to compare historical model estimates with recorded earthquakes.",
+        "lab.ask": "See where a model pointed and where the next earthquake actually happened.",
         "lab.save": "Nepal data",
         "lab.depth": "Depth",
         "lab.historic": "Historical analysis only",
@@ -67,7 +68,7 @@
     "ne": {
         "lab.title": "हिमालयका ऐतिहासिक भूकम्प",
         "lab.askOriginal": "परकम्प सङ्ख्या, केन्द्र र तरङ्ग",
-        "lab.ask": "ऐतिहासिक मोडेलका अनुमान र अभिलेख गरिएका भूकम्प तुलना गर्न अध्ययन छान्नुहोस्।",
+        "lab.ask": "मोडेलको अनुमान र त्यसपछि गएको भूकम्पको वास्तविक स्थान तुलना गर्नुहोस्।",
         "lab.save": "तथ्याङ्क डाउनलोड",
         "lab.depth": "गहिराइ",
         "lab.historic": "ऐतिहासिक अध्ययन मात्र",
@@ -136,6 +137,7 @@
     <select id="labPick" aria-label="Research Lab"></select>
    </aside>
    <div id="labWorkspace">
+    <section id="explore" aria-label="2D map"></section>
     <section id="triggering" class="labBlock" aria-label="Triggering models" hidden></section>
     <section id="tensor" class="labBlock" aria-label="3D stress tensors" hidden></section>
     <section id="rupture" class="labBlock" aria-label="Coulomb"><p role="status"><span data-i18n="lab.loading"></span></p></section>
@@ -236,5 +238,6 @@
 <script src="assets/js/rupture.js"></script>
 <script src="assets/js/tensor.js"></script>
 <script src="assets/js/triggering.js"></script>
+<script src="assets/js/atlas.js"></script>
 <script src="assets/js/workbench.js"></script>
 </body></html>

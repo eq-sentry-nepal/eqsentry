@@ -330,6 +330,7 @@ globalThis.RuptureLab.mount=function mount(root,t){
     root.querySelectorAll('details').forEach((d,i)=>d.open=!!active[i]);
     const draw=()=>plot(el('rCanvas'),run,v,g,t);
     draw();
+    window.LabAtlas?.compare('rCanvas',run.main,s.grid,w.hit);
     const show=(id,changes)=>{Object.assign(v,changes,{pick:null});render(id)};
     el('rJump').onclick=e=>{e.preventDefault();const box=el('rCompare');box.tabIndex=-1;box.focus({preventScroll:true});box.scrollIntoView()};
     el('rReset').onclick=()=>{caseId=0;Object.assign(v,defaults);load(10)};

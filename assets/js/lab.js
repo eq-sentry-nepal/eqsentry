@@ -570,6 +570,9 @@ if (typeof document !== "undefined")
         ),
         '<g font-size="' + (w < 500 ? 10 : 12) + '">' + g + "</g>",
       );
+      window.LabAtlas?.probe($("curve"), days+1, i => tr("Day ","दिन ")+i+" · "+
+        tr("Recorded ","वास्तविक ")+run.sample.filter(e=>time(e)<i).length+" · "+
+        tr("Model ","मोडेल ")+num(curve(i),1)+(show?" · "+tr("Replay ","पुनः परीक्षण ")+num(curve(i)+(i>t2?1+Math.sqrt(.1)*curve(i-t2):0),1):""),36,right);
     }
     function scores() {
       const { fit, days, p } = settings,
@@ -738,6 +741,9 @@ if (typeof document !== "undefined")
           tr("Time from recording start", "रेकर्ड सुरु भएपछिको समय") +
           "</p>",
       );
+      const length=rows[0].id==="1504250611"?100:180;
+      window.LabAtlas?.probe($("signals"),120,i=>num(i*length/120,1)+"–"+num((i+1)*length/120,1)+" s · "+
+        rows.map(r=>r.station+" "+r.row[6][i]+"%").join(" · ")+tr(" of each peak"," आ–आफ्नो शिखरको"),0,360);
       $("stationTest").innerHTML =
         "<table>" +
         heading([
