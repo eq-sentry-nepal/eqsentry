@@ -614,6 +614,58 @@ try {
   assert.equal(requests, 3);
 } catch (e) { fail("feed retries and monitoring: " + e.message); }
 
+/* External finite-source replays. Hold Nepal out of the primary score. */
+try {
+  const ctx={};
+  for(const file of ['experiments','loading','rupture'])runInNewContext(read('assets/js/'+file+'.js'),ctx);
+  const r=ctx.RuptureLab, sets=JSON.parse(read('data/ruptures.json'));
+  const near=(a,b,e=1e-6)=>assert(Math.abs(a-b)<e,a+' vs '+b);
+  const runs=sets.map(s=>r.evaluate(s));
+  assert.equal(runs.length,4);
+  const seen=new Set();
+  for(const [i,s] of sets.entries()){
+    const run=runs[i], patches=r.surface(s,run.main);
+    assert.equal(patches.length,[200,147,552,72][i]);
+    assert.equal(patches.length,s.nx*s.ny);
+    assert.equal(s.rows[0][0],s.id);
+    for(const row of s.rows){assert(!seen.has(row[0]));seen.add(row[0]);}
+    assert.equal(run.weeks.length,11);
+    assert.equal(r.summary(run.weeks).n,[9,5,7,4][i]);
+    for(const p of patches){
+      near(p.u.reduce((s,v,i)=>s+p.n[i]*v,0),0);
+      near(Math.hypot(...p.u),1);
+      near(Math.hypot(...p.n),1);
+      assert(p.z>=0&&p.moment>=0);
+    }
+    if(i<3)near((Math.log10(run.field.moment)-9.1)/1.5,[7.6,7.1,7.8][i],.08);
+    for(const [j,f] of run.field.fine.entries()){
+      near(f.reduce((s,v)=>s+v,0)/4,run.field.out[4][j]);
+      near(run.field.out[4][j],-run.field.out[5][j]);
+    }
+    for(const w of run.weeks){
+      if(w.hit)assert(w.hit.t>=w.cut&&w.hit.t<w.cut+7&&w.hit.id!=='us6000pvwf');
+      for(const score of w.scores){
+        assert.equal(score.grid.length,1961);
+        near(score.grid.reduce((a,v)=>a+v,0),1);
+        assert(score.grid.every(v=>Number.isFinite(v)&&v>0));
+        assert(w.hit?Number.isFinite(score.miss)&&Number.isFinite(score.loss):score.miss===null&&score.loss===null);
+      }
+    }
+  }
+  const pool=runs.slice(0,2).flatMap(s=>s.weeks),s=r.summary(pool);
+  assert.equal(s.n,14); assert.equal(s.closer,0); assert.equal(s.tie,9);
+  near(s.median,47.494,.001); near(r.summary(pool,0).median,27.066,.001);
+  const full=r.evaluate(sets[1],10,false,runs[1].field);
+  assert.equal(r.summary(full.weeks).n,6);
+  assert.equal(full.weeks[6].hit.id,'us6000pvwf');
+  const truncated={...sets[0],rows:sets[0].rows.filter(p=>p[1]<runs[0].main.date+7*86400000)};
+  const early=r.evaluate(truncated,10,true,runs[0].field);
+  assert.deepEqual(early.weeks[0].scores.map(q=>q.grid),runs[0].weeks[0].scores.map(q=>q.grid));
+  const csv=r.csv([...runs,full]);
+  assert.equal(csv.length,331);
+  assert(csv.every(line=>line.split(',').length===16));
+} catch(e) { fail('Coulomb replays: '+e.message); }
+
 /* report */
 if (failures.length) {
   console.error(`✗ ${failures.length} failure(s):\n` + failures.map((f) => "  - " + f).join("\n"));

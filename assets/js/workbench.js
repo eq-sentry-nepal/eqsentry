@@ -1,0 +1,55 @@
+/* Research workbench. Native fragment links keep previous bookmarks usable. */
+(() => {
+  'use strict';
+  const get=id=>document.getElementById(id);
+  const t=(en,ne)=>window.EQ.getLang()==='ne'?ne:en;
+  const catalog=[
+    ['rupture','Coulomb study','कुलम्ब अध्ययन'],
+    ['loading','Stress through time','समयअनुसार तनाव'],
+    ['spatial','Epicentre accuracy','अधिकेन्द्रको शुद्धता'],
+    ['compare','Nepal comparison','नेपाल तुलना'],
+    ['replay','Weekly replay','साप्ताहिक परीक्षण'],
+    ['transfer','Gorkha rupture','गोरखा भ्रंश'],
+    ['rotation','Earth rotation','पृथ्वीको घूर्णन'],
+    ['originalStudy','Counts & waves','सङ्ख्या र तरङ्ग']
+  ];
+  const current=()=>catalog.find(([id])=>id===location.hash.slice(1))?.[0]||'rupture';
+  function switchStudy(move=false){
+    const key=current();
+    get('lab').dataset.view=key;
+    get('studyWrap').hidden=key!=='originalStudy';
+    get('rupture').hidden=key!=='rupture';
+    get('experiments').hidden=['originalStudy','rupture'].includes(key);
+    for(const section of get('experiments').querySelectorAll(':scope > section'))section.hidden=section.id!==key;
+    for(const a of get('labNav').querySelectorAll('a')){
+      if(a.hash==='#'+key)a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    }
+    get('labPick').value=key;
+    if(key==='originalStudy')window.dispatchEvent(new Event('resize'));
+    if(move){
+      const panel=get(key)||get('experiments');
+      panel.tabIndex=-1;
+      panel.focus({preventScroll:true});
+      get('labBody').scrollIntoView({block:'start'});
+    }
+  }
+  function navigation(){
+    const items=catalog.map(([key,en,ne],i)=>({key,label:t(en,ne),n:'0'+(i+1)}));
+    get('labNav').innerHTML=items.map(({key,label,n},i)=>
+      (i%3===0&&i!==6?'<b>'+[t('Location models','स्थान मोडेल'),t('Nepal archive','नेपाल अभिलेख')][i/3]+'</b>':'')+
+      '<a href="#'+key+'"><small>'+n+'</small>'+label+'</a>').join('');
+    get('labPick').innerHTML=items.map(({key,label,n})=>'<option value="'+key+'">'+n+' · '+label+'</option>').join('');
+    get('labPick').onchange=e=>location.hash=e.target.value;
+    switchStudy();
+  }
+  window.addEventListener('hashchange',()=>switchStudy(true));
+  document.addEventListener('eq:langchange',navigation);
+  document.addEventListener('lab:studies',()=>switchStudy());
+  function start(){
+    navigation();
+    window.RuptureLab.mount(get('rupture'),t);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);
+  else start();
+})();
