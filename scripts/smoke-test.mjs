@@ -716,7 +716,58 @@ try {
   const csv=v.csv(runs);
   assert.equal(csv.length,221);
   assert(csv.every(line=>line.split(',').length===16));
-} catch(e) { fail('Receiver tensors: '+e.message); }
+  // Independent triggering mechanisms share only the frozen input and Omori baseline.
+  runInNewContext(read('assets/js/triggering.js'),ctx);
+  const l=ctx.TriggerLab,shakes=JSON.parse(read('data/triggering.json'));
+  const trials=runs.map((run,i)=>l.evaluate(run,shakes[i]));
+  near(l.rate(0,7,100),1);
+  assert(l.rate(100,7,100)>l.rate(100,70,100));
+  assert(l.rate(-100,7,100)<1);
+  near(l.peak(35),3000);
+  assert.equal(l.peak(null),null);
+  assert(l.memory(7,7)>l.memory(70,7));
+  const edge=l.neighbours([[0,0],[0,10],[10,0]]);
+  const impulse=[[0,0,0],[1,0,0],[0,0,0]];
+  const after=l.step(impulse,1,edge);
+  near(after.flat().reduce((a,b)=>a+b),1);
+  assert(after[1][0]<1&&after[1][1]>0&&after[0][0]>0);
+  assert.deepEqual(l.step(impulse,0,edge),impulse);
+  assert.throws(()=>l.step(impulse,200,edge));
+  assert.throws(()=>l.evaluate(runs[0],shakes[1]));
+  for(const [i,study] of trials.entries()){
+    assert.equal(study.shake.pgv.filter(x=>x!==null).length,i===3?1462:1961);
+    assert.equal(study.weeks.length,11);
+    for(const [k,w] of study.weeks.entries()){
+      assert.equal(w.hit?.id,runs[i].weeks[k].hit?.id);
+      assert.equal(w.scores.length,14);
+      for(const score of w.scores){
+        if(score.grid){
+          near(score.grid.reduce((a,x)=>a+x),1);
+          assert(score.grid.every(x=>Number.isFinite(x)&&x>0));
+        }
+        assert(w.hit?Number.isFinite(score.miss)&&Number.isFinite(score.loss):score.miss===null&&score.loss===null);
+      }
+    }
+    const grid=l.cells(study,study.weeks[0]);
+    assert.equal(grid.length,1962);
+    assert(grid.every(line=>line.split(',').length===14));
+  }
+  const active=trials.slice(0,2).flatMap(g=>g.weeks);
+  const result=r.summary(active,3);
+  assert.equal(result.n,14);assert.equal(result.closer,5);assert.equal(result.tie,9);
+  near(result.median,25.1885,.0001);
+  near(r.summary(active,2).median,29.4295,.0001);
+  near(r.summary(active,4).median,29.1054,.0001);
+  const noMotion=l.evaluate(runs[0],{...shakes[0],pgv:shakes[0].pgv.map(()=>0)});
+  for(const [k,w] of noMotion.weeks.entries()){
+    assert.deepEqual(w.scores[2].grid,trials[0].weeks[k].scores[2].grid);
+    assert.deepEqual(w.scores[4].grid,trials[0].weeks[k].scores[4].grid);
+    assert(w.scores[3].grid.every((p,i)=>Math.abs(p-w.scores[0].grid[i])<1e-12));
+  }
+  const weekly=l.csv(trials);
+  assert.equal(weekly.length,617);
+  assert(weekly.every(line=>line.split(',').length===17));
+} catch(e) { fail('Receiver tensors and triggering: '+e.message); }
 
 /* report */
 if (failures.length) {
