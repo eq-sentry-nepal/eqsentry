@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://plausible.io https://gc.zgo.at https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://unpkg.com https://*.basemaps.cartocdn.com; connect-src 'self' https://earthquake.usgs.gov https://www.seismicportal.eu https://api.eqsentry.com https://*.onrender.com http://localhost:8787 https://plausible.io https://*.goatcounter.com https://raw.githubusercontent.com https://va.vercel-scripts.com https://*.vercel-scripts.com; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>Nepal earthquake replays · EQ Sentry Research Lab</title>
-  <meta name="description" content="Compare earthquake models with seven historical Nepal sequences from 1980 to 2023. Explore first-event maps, weekly outcomes and Gorkha fault reconstructions.">
+  <title>Himalayan earthquake replays · EQ Sentry Research Lab</title>
+  <meta name="description" content="Explore historical Himalayan earthquake sequences, fault slip and Coulomb stress. Compare weekly epicentre estimates with USGS records.">
   <link rel="icon" href="assets/icons/icon.svg">
   <link rel="canonical" href="https://www.eqsentry.com/lab.html">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -14,9 +14,9 @@
   <script type="application/json" id="page-i18n">
 {
     "en": {
-        "lab.title": "Nepal earthquake replays",
+        "lab.title": "Himalayan earthquake replays",
         "lab.askOriginal": "Aftershock counts, stations and waveforms",
-        "lab.ask": "Seven earthquakes, one set of equations. Compare the estimates with what USGS recorded in the following weeks.",
+        "lab.ask": "Choose a study to compare historical model estimates with recorded earthquakes.",
         "lab.save": "Nepal data",
         "lab.depth": "Depth",
         "lab.historic": "Historical analysis only",
@@ -65,9 +65,9 @@
         "lab.source": "Reproduce the import"
     },
     "ne": {
-        "lab.title": "नेपालका ऐतिहासिक भूकम्प",
+        "lab.title": "हिमालयका ऐतिहासिक भूकम्प",
         "lab.askOriginal": "परकम्प सङ्ख्या, केन्द्र र तरङ्ग",
-        "lab.ask": "सात भूकम्पमा एउटै समीकरणको अनुमान र त्यसपछिका सातामा USGS ले अभिलेख गरेका घटना तुलना गर्नुहोस्।",
+        "lab.ask": "ऐतिहासिक मोडेलका अनुमान र अभिलेख गरिएका भूकम्प तुलना गर्न अध्ययन छान्नुहोस्।",
         "lab.save": "तथ्याङ्क डाउनलोड",
         "lab.depth": "गहिराइ",
         "lab.historic": "ऐतिहासिक अध्ययन मात्र",
@@ -123,17 +123,22 @@
 <main id="lab" class="container">
   <div class="labTop">
     <div>
-      <div class="labKicker">EQ Sentry Research Lab &nbsp; / &nbsp; 01</div>
+      <div class="labKicker">EQ Sentry Research Lab</div>
       <h1><span data-i18n="lab.title"></span></h1>
       <p><span data-i18n="lab.ask"></span></p>
     </div>
+    <strong class="labBadge"><span data-i18n="lab.historic"></span></strong>
+  </div>
+  <div id="labBody">
+   <aside>
+    <nav id="labNav" aria-label="Research Lab"></nav>
     <a class="labLink" href="data/nepal-replays.json" download><span data-i18n="lab.save"></span> ↓</a>
-  </div>
-  <div class="labStrip">
-    <span>1980 – 2023</span><span>USGS · IERS</span><span>M4.5+ / M6.0+</span><span>R 250 km</span>
-    <strong><span data-i18n="lab.historic"></span></strong>
-  </div>
-  <div id="experiments"></div>
+    <select id="labPick" aria-label="Research Lab"></select>
+   </aside>
+   <div id="labWorkspace">
+    <section id="rupture" class="labBlock" aria-label="Coulomb"><p role="status"><span data-i18n="lab.loading"></span></p></section>
+    <div id="experiments" hidden></div>
+    <div id="studyWrap" hidden>
   <p id="labStatus" role="status"><span data-i18n="lab.loading"></span></p>
   <noscript>Enable JavaScript to run this study.</noscript>
   <div id="study" hidden>
@@ -215,6 +220,9 @@
       </ul>
     </section>
   </div>
+    </div>
+   </div>
+  </div>
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <script src="assets/js/config.js"></script>
@@ -223,4 +231,6 @@
 <script src="assets/js/loading.js"></script>
 <script src="assets/js/spatial.js"></script>
 <script src="assets/js/experiments.js"></script>
+<script src="assets/js/rupture.js"></script>
+<script src="assets/js/workbench.js"></script>
 </body></html>

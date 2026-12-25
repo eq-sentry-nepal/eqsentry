@@ -396,15 +396,6 @@
       }));
       all.push({seq,runs,days:b,label:t('Gorkha 2015','गोरखा 2015'),sample:'reference'});
       el('experiments').innerHTML=`
-      <nav class="trialNav">
-        <a href="#loading">${t('Stress through time','समयअनुसार तनाव')}</a>
-        <a href="#spatial">${t('Epicentre accuracy','अधिकेन्द्रको शुद्धता')}</a>
-        <a href="#compare">${t('Nepal comparison','नेपाल तुलना')}</a>
-        <a href="#replay">A + B · ${t('Weekly replay','साप्ताहिक परीक्षण')}</a>
-        <a href="#transfer">C · ${t('Fault stress','भ्रंश तनाव')}</a>
-        <a href="#rotation">${t('Earth rotation','पृथ्वीको घूर्णन')}</a>
-        <a href="#originalStudy">${t('Counts & waveforms','सङ्ख्या र तरङ्ग')} ↓</a>
-      </nav>
       <section class="labBlock" id="loading" aria-label="${t('Stress through time','समयअनुसार तनाव')}">
         ${t('Replaying weekly loading…','साप्ताहिक भार गणना हुँदैछ…')}
       </section>
@@ -497,8 +488,9 @@
           state.study=+node.dataset.study;
           state.week=+node.dataset.week;
           refreshReplay(true);
+          location.hash="replay";
           el('studyPick').focus({preventScroll:true});
-          el('replay').scrollIntoView();
+
         };
       });
       el('studyPick').onchange=e=>{
@@ -530,6 +522,7 @@
         console.error(err);
       });
       ready=Promise.all([ready,loadingReady]);
+      document.dispatchEvent(new Event('lab:studies'));
       for(const key of ['model','week','variant','layer','depth','core','coupling']){
         el(key).onchange=e=>{
           state[key]=Number(e.target.value);
@@ -550,7 +543,7 @@
     render();
     document.addEventListener('eq:langchange',render);
     await ready;
-    if(['#loading','#spatial','#compare','#replay','#transfer','#rotation','#originalStudy'].includes(location.hash))el(location.hash.slice(1)).scrollIntoView();
+    document.dispatchEvent(new Event('lab:studies'));
   }
   init().catch(err=>{
     el('experiments').textContent=tr('Model comparison unavailable. Reload to retry.','मोडेल तुलना उपलब्ध छैन। पुनः लोड गर्नुहोस्।');
