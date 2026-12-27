@@ -223,6 +223,7 @@
     }));
     render();
   }
+  let rankedModel=null;
   function render(focus){
     const {seq,runs}=studies[index],main=seq[0],{cut,targets}=runs[week],hit=targets[0].hit;
     root.dataset.multiple=String(compareAll);
@@ -231,11 +232,12 @@
     if(compareAll){
       $('aModel').value=-1;$('aWeek').value=week;
       $('aBack').disabled=!week;$('aNext').disabled=week===runs.length-1;
-      window.Epicentres.show($('allView'),{studies,peaks,index,week,t,km,date,label,credits,terrain:()=>({relief,places}),
+      window.Epicentres.show($('allView'),{studies,peaks,index,week,t,km,date,label,credits,rankedModel,terrain:()=>({relief,places}),
         pick:(i,j)=>{
           index=i;week=j;controls();
           $('aCase').focus({preventScroll:true});$('labBody').scrollIntoView({block:'start'});
         }});
+      rankedModel=null;
       return;
     }
     const grid=weights(model,week),apart=miss(model,week),start=main.date+cut*day;
@@ -331,6 +333,21 @@
       worker.postMessage({sets,history,shakes});
     }catch{stop()}
   }
+  function rank(){
+    const target=$('rankings');
+    if(!peaks){
+      target.innerHTML='<button>'+t('Reload the model archive','मोडेल अभिलेख फेरि खोल्नुहोस्')+'</button>';
+      target.firstChild.onclick=()=>location.reload();
+      return;
+    }
+    window.ModelRankings.mount(target,{studies,peaks,t,km,date,label,cells:T.cells,catalog:window.Epicentres.catalog,
+      open:(i,j,k)=>{
+        index=i;week=j;compareAll=true;rankedModel=k;
+        // Wait for the workbench to reveal the map before fitting its bounds.
+        window.addEventListener('hashchange',controls,{once:true});
+        location.hash='explore';
+      }});
+  }
   async function start(){
     if(opened)return;
     opened=true;
@@ -344,14 +361,15 @@
       });
       peaks=window.Epicentres.valid(studies,locations)?locations:null;
       compareAll=!!peaks;
-      layout();more(sets);
+      layout();rank();more(sets);
     }catch{
       opened=false;
+      rank();
       root.innerHTML=`<button>${t('Retry loading the archive','अभिलेख फेरि खोल्नुहोस्')}</button>`;
       root.firstChild.onclick=start;
     }
   }
-  document.addEventListener('eq:langchange',()=>{if(studies)layout()});
+  document.addEventListener('eq:langchange',()=>{if(studies){layout();rank()}});
   // Each research plot retains its native depth, probe and layer controls.
   function compare(id,main,grid,hit){
     const plot=$(id).closest('.rPlot,.trialMap');

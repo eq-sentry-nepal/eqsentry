@@ -769,6 +769,37 @@ try {
   assert(weekly.every(line=>line.split(',').length===17));
 } catch(e) { fail('Receiver tensors and triggering: '+e.message); }
 
+  // Guard against coverage bias, counting the same target twice and inflating ties.
+  try {
+    const ctx={};
+    for(const f of ['experiments','rankings'])runInNewContext(read('assets/js/'+f+'.js'),ctx);
+    const T=ctx.GorkhaTrials,R=ctx.ModelRankings;
+    const archive=n=>JSON.parse(read('data/'+n+'.json'));
+    const peaks=archive('atlas-peaks');
+    const studies=[...archive('ruptures'),...archive('nepal-replays').sequences].map(({rows})=>{
+      const seq=T.catalogue(rows.filter(r=>r[0]!=='us6000pvwf'),rows[0][0]);
+      return {seq,runs:T.weeks(seq)};
+    });
+    const events=R.collect(studies,peaks,T.cells);
+    const keys=[...new Set(events.flatMap(e=>Object.keys(e.distances)))];
+    assert.equal(events.length,37);assert.equal(keys.length,23);
+    assert.equal(events.reduce((s,e)=>s+Object.keys(e.distances).length,0),527);
+    assert.equal(R.scopes(events,keys).map(g=>g.sample.length).join(),'37,25,19,7');
+    assert.equal(R.pair(events,'omori','etas').counts.join(),'11,17,9');
+    const scores=R.rank(events,keys,'median',25);
+    assert.equal(scores.length,2);
+    assert.equal(scores[0].key,'omori');
+    assert.equal(scores.map(s=>s.median.toFixed(1)).join(),'30.9,39.1');
+    assert.equal(scores.map(s=>s.inside).join(),'15,14');
+    for(const {sample} of R.scopes(events,keys)){
+      const ordered=R.rank(sample,keys,'credit',25);
+      assert(Math.abs(ordered.reduce((v,s)=>v+s.credit,0)-sample.length)<1e-8);
+      for(const s of ordered)assert(sample.every(e=>Number.isFinite(e.distances[s.key])));
+    }
+    const check=R.rank([{distances:{a:0,b:0,c:12}},{distances:{a:2,b:2}}],['a','b','c'],'mean',2);
+    assert.equal(check.length,2);assert(check.every(s=>s.place===1&&s.mean===1&&s.credit===1&&s.rate===1));
+  }catch(e){fail('Historical ranking: '+e.message)}
+
 /* report */
 if (failures.length) {
   console.error(`✗ ${failures.length} failure(s):\n` + failures.map((f) => "  - " + f).join("\n"));

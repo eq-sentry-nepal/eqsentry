@@ -6,6 +6,7 @@
   let hasTrigger=false,hasTensor=false,hasRupture=false;
   const catalog=[
     ['explore','Explore in 2D','२डी नक्सा'],
+    ['rankings','Model rankings','मोडेल वरीयता'],
     ['triggering','Triggering models','उत्तेजन मोडेल'],
     ['tensor','3D stress tensors','३डी तनाव टेन्सर'],
     ['rupture','Coulomb study','कुलम्ब अध्ययन'],
@@ -22,7 +23,8 @@
     const key=current();
     get('lab').dataset.view=key;
     get('explore').hidden=key!=='explore';
-    if(key==='explore')window.LabAtlas.start();
+    get('rankings').hidden=key!=='rankings';
+    if(key==='explore'||key==='rankings')window.LabAtlas.start();
     get('studyWrap').hidden=key!=='originalStudy';
     get('triggering').hidden=key!=='triggering';
     if(key==='triggering'&&!hasTrigger){
@@ -39,7 +41,7 @@
       window.RuptureLab.mount(get('rupture'),t);
     }
     get('rupture').hidden=key!=='rupture';
-    get('experiments').hidden=['explore','originalStudy','rupture','tensor','triggering'].includes(key);
+    get('experiments').hidden=['explore','rankings','originalStudy','rupture','tensor','triggering'].includes(key);
     for(const section of get('experiments').querySelectorAll(':scope > section'))section.hidden=section.id!==key;
     for(const a of get('labNav').querySelectorAll('a')){
       if(a.hash==='#'+key)a.setAttribute('aria-current','page');
@@ -57,7 +59,7 @@
   function navigation(){
     const items=catalog.map(([key,en,ne],i)=>({key,label:t(en,ne),n:String(i+1).padStart(2,'0')}));
     get('labNav').innerHTML=items.map(({key,label,n},i)=>
-      (i===1||i===6?'<b>'+[t('Location models','स्थान मोडेल'),t('Nepal archive','नेपाल अभिलेख')][(i-1)/5]+'</b>':'')+
+      (i===2||i===7?'<b>'+[t('Location models','स्थान मोडेल'),t('Nepal archive','नेपाल अभिलेख')][(i-2)/5]+'</b>':'')+
       '<a href="#'+key+'"><small>'+n+'</small>'+label+'</a>').join('');
     get('labPick').innerHTML=items.map(({key,label,n})=>'<option value="'+key+'">'+n+' · '+label+'</option>').join('');
     get('labPick').onchange=e=>location.hash=e.target.value;

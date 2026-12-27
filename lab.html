@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="assets/css/epicentres.css">
+  <link rel="stylesheet" href="assets/css/rankings.css">
   <script type="application/json" id="page-i18n">
 {
     "en": {
@@ -140,6 +141,7 @@
     <select id="labPick" aria-label="Research Lab"></select>
    </aside>
    <div id="labWorkspace">
+    <section id="rankings" aria-label="Model rankings" hidden><progress></progress></section>
     <section id="explore" aria-label="2D map"></section>
     <section id="triggering" class="labBlock" aria-label="Triggering models" hidden></section>
     <section id="tensor" class="labBlock" aria-label="3D stress tensors" hidden></section>
@@ -244,6 +246,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="assets/js/epicentres.js"></script>
+<script src="assets/js/rankings.js"></script>
 <script src="assets/js/atlas.js"></script>
 <script src="assets/js/workbench.js"></script>
 </body></html>
