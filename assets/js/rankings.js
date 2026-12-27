@@ -70,7 +70,7 @@
     }
     return [...groups.values()].sort((a,b)=>b.sample.length-a.sample.length);
   }
-  let group=0,metric='median',radius=25,left='omori',right='etas',selected=null;
+  let group=0,metric='median',radius=25,left='omori',right='dynamic',selected=null;
   function mount(root,api){
     const {studies,peaks,t,km,date,cells,catalog,open}=api;
     const events=collect(studies,peaks,cells);
@@ -86,9 +86,11 @@
     const dot=k=>`<i class="rkDot" style="--key:${colour(k)}"></i>`;
     const opt=(k,s)=>`<option value="${k}">${s}</option>`;
     const title=g=>g.sample.length===events.length?t('Full archive','सम्पूर्ण अभिलेख'):
-      g.keys.includes('dynamic')?t('Rupture studies','भ्रंश अध्ययन'):
+      g.keys.includes('rate')?t('Rupture studies','भ्रंश अध्ययन'):
       g.keys.includes('strain')?t('Nepal studies','नेपाल अध्ययन'):series(g.sample[0]);
     const samples=groups.map(g=>({...g,title:title(g)}));
+    const added=events.filter(e=>!Number.isFinite(e.distances.rate));
+    if(added.length)samples.push({sample:added,title:t('New Nepal tests','नयाँ नेपाल परीक्षण')});
     for(const [i,s] of studies.entries()){
       const sample=events.filter(e=>e.i===i);
       if(!sample.length||samples.some(a=>a.sample.length===sample.length&&a.sample.every((e,j)=>e===sample[j])))continue;
@@ -106,6 +108,7 @@
       <h2>${t('Which model came closest?','कुन मोडेल सबैभन्दा नजिक आयो?')}</h2></div>
       <button id="rkCSV">${t('All results','सबै नतिजा')} ↓ CSV</button></div>
       <p id="rkIntro"></p>
+      <a class="rkLink" href="#dynamic">${t('Dynamic stress vs Omori · 37 events','गतिशील तनाव र ओमोरी · ३७ घटना')} →</a>
       <div class="rkFilters"><label>${t('Earthquake group','भूकम्प समूह')}<select id="rkGroup">${samples.map((g,i)=>opt(i,g.title+' · '+count(g.sample.length))).join('')}</select></label>
       <label>${t('Rank by','क्रमको आधार')}<select id="rkMetric">${Object.entries(metrics).map(([k,a])=>opt(k,a[0])).join('')}</select></label></div>
       <label id="rkRange" for="rkRadius" hidden>${t('Distance limit','दूरी सीमा')} <output for="rkRadius"></output><input id="rkRadius" aria-label="${t('Distance limit in kilometres','दूरी सीमा किमिमा')}" type="range" min="5" max="200" step="5" value="${radius}"></label>
@@ -277,6 +280,7 @@
       link.download='eqsentry-epicentre-accuracy.csv';link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),5000);
     };
+    if(!samples[group].sample.some(e=>Number.isFinite(e.distances[right])))right='etas';
     coverage();board();showPair();
   }
   scope.ModelRankings={collect,rank,pair,scopes,mount};

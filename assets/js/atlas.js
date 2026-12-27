@@ -205,8 +205,18 @@
   let studies,opened=false,index=0,week=1,model=0,compareAll=true,peaks;
   const modelOptions=()=>(peaks?'<option value="-1">'+t('All models','सबै मोडेल')+'</option>':'')+options(choices().map(v=>v[0]));
   const label=s=>t(s.name,s.ne)+' · '+new Date(s.seq[0].date).getUTCFullYear()+' · M'+s.seq[0].m;
-  const choices=()=>studies[index].extra?models():models().slice(0,2);
-  const weights=(i,j)=>i<2?studies[index].runs[j].models[i+1].grid:studies[index].extra[j].scores[i-1].grid;
+  const choices=()=>{
+    const list=models(),s=studies[index];
+    if(s.dynamic)[list[2],list[4]]=[list[4],list[2]];
+    return list.slice(0,s.extra?6:s.dynamic?3:2);
+  };
+  function weights(i,j){
+    const s=studies[index];
+    if(i<2)return s.runs[j].models[i+1].grid;
+    if(s.dynamic&&i===2)return s.dynamic[j].grid;
+    const slot=s.dynamic&&i===4?2:i;
+    return s.extra[j].scores[slot-1].grid;
+  }
   const miss=(i,j)=>{
     const hit=studies[index].runs[j].targets[0].hit;
     return hit?distance(peak(weights(i,j)),hit.pos):null;
@@ -294,7 +304,7 @@
       <details class="aGuide"><summary>${t('What do the map and numbers mean?','नक्सा र अङ्कको अर्थ के हो?')}</summary>
       <p>${t('An epicentre is the point on the surface directly above where a quake begins. Magnitude (M) describes its size. Depth is how far below the surface it began.','अधिकेन्द्र भूकम्प सुरु भएको स्थानको ठीक माथि सतहको बिन्दु हो। म्याग्निच्युडले आकार र गहिराइले सतहमुनिको दूरी देखाउँछ।')}</p>
       <p>${t('We start seven days after the main earthquake and replay 11 weeks within 250 km. Each week ends at the start of the next one. We compare the highest-weight point on a 10 km grid with the first event of magnitude 4.5 or larger. Nearby earthquakes can be unrelated.','मुख्य भूकम्पको सात दिनपछि २५० किमिभित्र ११ साताको परीक्षण गर्छौँ। हरेक साता अर्को साता सुरु हुँदा सकिन्छ। १० किमि ग्रिडको सर्वाधिक भार हुने बिन्दु र पहिलो ४.५ वा ठूलो घटनाको स्थान तुलना गर्छौँ। नजिकका भूकम्प असम्बन्धित पनि हुन सक्छन्।')}</p>
-      <p>${t('These historical replays use revised records. Four sequences include additional stress models as they load. The Dingri comparison excludes one event inside Nepal. A close match in one week cannot establish forecasting skill.','ऐतिहासिक परीक्षणमा संशोधित अभिलेख प्रयोग हुन्छ। चार शृङ्खलामा थप तनाव मोडेल उपलब्ध हुन्छन्। दिङ्ग्रीमा नेपालभित्रको एक घटना हटाइएको छ। एक साताको नतिजाले भविष्यवाणी गर्ने क्षमता प्रमाणित गर्दैन।')}</p>
+      <p>${t('These historical replays use revised records. Dynamic stress uses the mainshock ShakeMap. Four sequences also include the other stress models. The Dingri comparison excludes one event inside Nepal. A close match in one week cannot establish forecasting skill.','ऐतिहासिक परीक्षणमा संशोधित अभिलेख प्रयोग हुन्छ। चार शृङ्खलामा थप तनाव मोडेल उपलब्ध हुन्छन्। दिङ्ग्रीमा नेपालभित्रको एक घटना हटाइएको छ। एक साताको नतिजाले भविष्यवाणी गर्ने क्षमता प्रमाणित गर्दैन।')}</p>
       <a href="#triggering">${t('Explore the triggering models','उत्तेजन मोडेल हेर्नुहोस्')} →</a></details>`;
     root.querySelectorAll('.aReturn').forEach(button=>button.onclick=()=>{
       $('aGeo').querySelector('canvas').focus({preventScroll:true});
@@ -316,7 +326,8 @@
     let worker;
     function stop(){worker?.terminate()}
     try{
-      const [history,shakes]=await Promise.all(['receivers','triggering'].map(read));
+      const history=await read('receivers'),shakes=studies.map(s=>s.shake);
+      if(shakes.some(s=>!s))return;
       worker=new Worker('assets/js/triggering.js');
       worker.onerror=stop;
       let done=0;
@@ -334,30 +345,40 @@
     }catch{stop()}
   }
   function rank(){
-    const target=$('rankings');
+    const target=$('rankings'),panel=$('dynamic');
     if(!peaks){
       target.innerHTML='<button>'+t('Reload the model archive','मोडेल अभिलेख फेरि खोल्नुहोस्')+'</button>';
       target.firstChild.onclick=()=>location.reload();
+      panel.innerHTML=target.innerHTML;
+      panel.firstChild.onclick=target.firstChild.onclick;
       return;
     }
-    window.ModelRankings.mount(target,{studies,peaks,t,km,date,label,cells:T.cells,catalog:window.Epicentres.catalog,
+    const shared={studies,peaks,t,km,date,label,cells:T.cells,catalog:window.Epicentres.catalog,
       open:(i,j,k)=>{
         index=i;week=j;compareAll=true;rankedModel=k;
         // Wait for the workbench to reveal the map before fitting its bounds.
         window.addEventListener('hashchange',controls,{once:true});
         location.hash='explore';
-      }});
+      }};
+    window.ModelRankings.mount(target,shared);
+    if(studies.every(s=>s.dynamic))window.DynamicStudy.mount(panel,shared);
+    else{
+      panel.innerHTML='<button>'+t('Reload the ShakeMap archive','कम्पन अभिलेख फेरि खोल्नुहोस्')+'</button>';
+      panel.firstChild.onclick=()=>location.reload();
+    }
   }
   async function start(){
     if(opened)return;
     opened=true;
     root.innerHTML='<p role="status">'+t('Opening the earthquake archive…','भूकम्प अभिलेख खोल्दै…')+'</p>';
     try{
-      const [sets,other,locations]=await Promise.all([read('ruptures'),read('nepal-replays'),read('atlas-peaks').catch(()=>null)]);
+      const [sets,other,locations,shakes]=await Promise.all([read('ruptures'),read('nepal-replays'),read('atlas-peaks').catch(()=>null),read('triggering').catch(()=>[])]);
       const names=[['Kashmir','कश्मीर'],['Dingri','दिङ्ग्री'],['Gorkha','गोरखा'],['Chamoli','चमोली']];
       studies=[...[2,0,1,3].map(i=>({rows:sets[i].rows,name:names[i][0],ne:names[i][1]})),...other.sequences].map(({rows,name,ne})=>{
         const seq=T.catalogue(rows.filter(r=>r[0]!=='us6000pvwf'),rows[0][0]);
-        return {name,ne,seq,runs:T.weeks(seq)};
+        const runs=T.weeks(seq),shake=shakes.find(g=>g.id===seq[0].id);
+        const dynamic=shake&&runs.map(w=>window.TriggerLab.dynamic(seq[0],w,shake));
+        return {name,ne,seq,runs,shake,dynamic,added:!sets.some(g=>g.id===seq[0].id)};
       });
       peaks=window.Epicentres.valid(studies,locations)?locations:null;
       compareAll=!!peaks;

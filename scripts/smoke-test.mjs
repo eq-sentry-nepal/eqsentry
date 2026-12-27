@@ -783,14 +783,45 @@ try {
     const events=R.collect(studies,peaks,T.cells);
     const keys=[...new Set(events.flatMap(e=>Object.keys(e.distances)))];
     assert.equal(events.length,37);assert.equal(keys.length,23);
-    assert.equal(events.reduce((s,e)=>s+Object.keys(e.distances).length,0),527);
+    assert.equal(events.reduce((s,e)=>s+Object.keys(e.distances).length,0),539);
     assert.equal(R.scopes(events,keys).map(g=>g.sample.length).join(),'37,25,19,7');
     assert.equal(R.pair(events,'omori','etas').counts.join(),'11,17,9');
     const scores=R.rank(events,keys,'median',25);
-    assert.equal(scores.length,2);
-    assert.equal(scores[0].key,'omori');
-    assert.equal(scores.map(s=>s.median.toFixed(1)).join(),'30.9,39.1');
-    assert.equal(scores.map(s=>s.inside).join(),'15,14');
+    assert.equal(scores.length,3);
+    assert.equal(scores.map(s=>s.key).join(),'omori,dynamic,etas');
+    assert.equal(scores.map(s=>s.place).join(),'1,1,3');
+    assert.equal(scores.map(s=>s.median.toFixed(1)).join(),'30.9,30.9,39.1');
+    assert.equal(scores.map(s=>s.inside).join(),'15,15,14');
+
+    for(const f of ['triggering','dynamic'])runInNewContext(read('assets/js/'+f+'.js'),ctx);
+    const grids=archive('triggering'),original=new Set(archive('ruptures').map(s=>s.id));
+    assert.equal(grids.length,10);
+    for(const study of studies){
+      const main=study.seq[0];
+      study.added=!original.has(main.id);
+      study.shake=grids.find(g=>g.id===main.id);
+      assert.match(study.shake.url,/^https:\/\/earthquake\.usgs\.gov\//);
+      study.dynamic=study.runs.map(w=>{
+        const d=ctx.TriggerLab.dynamic(main,w,study.shake);
+        const m=Math.exp(-w.cut/7)*(1-Math.exp(-1));
+        const raw=w.models[1].grid.map((v,i)=>Math.max(0,v-.02/T.cells.length)*
+          (1+m*(study.shake.pgv[i]??0)*.01*30e9/3500/1e6));
+        const sum=raw.reduce((s,v)=>s+v,0);
+        assert(d.grid.every((v,i)=>Math.abs(v-(.02/T.cells.length+.98*raw[i]/sum))<1e-12));
+        return d;
+      });
+    }
+    const D=ctx.DynamicStudy,full=D.records(studies,peaks,T.cells),added=full.filter(e=>e.added);
+    assert.equal(added.length,12);
+    assert(added.every(e=>Number.isFinite(e.pgv)&&!e.changed));
+    const result=D.summary(full);
+    assert.deepEqual([result.wins,result.ties,result.losses,result.late],[6,31,0,36]);
+    assert.equal(result.dynamic.mean.toFixed(2),'68.37');
+    assert.equal(result.omori.mean.toFixed(2),'69.68');
+    assert.equal(D.summary(added).dynamic.mean.toFixed(2),'105.72');
+    const exported=D.csv(full).trim().split('\r\n');
+    assert.equal(exported.length,38);
+    assert(exported.every(line=>line.split(',').length===23));
     for(const {sample} of R.scopes(events,keys)){
       const ordered=R.rank(sample,keys,'credit',25);
       assert(Math.abs(ordered.reduce((v,s)=>v+s.credit,0)-sample.length)<1e-8);

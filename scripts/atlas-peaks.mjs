@@ -24,7 +24,8 @@ function generate(){
     const load=isNepal&&LoadLab.evaluate(T.cells,{seq,runs},spatial,loading).windows;
     const rupture=item.id&&RuptureLab.evaluate(item,10,true).weeks;
     const tensor=item.id&&TensorLab.simulate(item,history,sets);
-    const trigger=tensor&&TriggerLab.evaluate(tensor,shakes.find(s=>s.id===id)).weeks;
+    const shake=shakes.find(s=>s.id===id);
+    const trigger=tensor&&TriggerLab.evaluate(tensor,shake).weeks;
     archive[id]=runs.map(({cut,targets,models},j)=>{
       const hit=targets[0].hit;
       const points={};
@@ -60,6 +61,9 @@ function generate(){
         }
         assert.equal(trigger[j].scores[1].peak,points.variable3d);
       }
+      const dynamics=TriggerLab.dynamic(seq[0],runs[j],shake);
+      if(trigger)assert.deepEqual(dynamics.grid,trigger[j].scores[3].grid);
+      else add('dynamic',dynamics.grid,dynamics.miss);
       return {cut,hit:hit?.id??null,points};
     });
   }
