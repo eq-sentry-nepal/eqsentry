@@ -94,6 +94,7 @@
           <h2>${hit&&winners.length===2?winners.map(name).join(' + '):hit?title(winners):t('No distance to rank','तुलना गर्ने दूरी छैन')}</h2>
           ${hit?`<strong>${km(groups[0].error)}</strong> <small>${t('away','टाढा')}</small>`:''}
         </div>
+        <a class="rkLink" href="#rankings">${t('Compare across all events','सबै घटनामा तुलना गर्नुहोस्')} →</a>
         <div class="mcOrder">${hit?t('Nearest first','नजिकदेखि टाढा'):t('Model locations','मोडेलका स्थान')}<span>${t('Select a row','पङ्क्ति छान्नुहोस्')}</span></div>
         <div id="mcList">${groups.map(g=>`<button aria-pressed="false">${badge(g)}<span>${short(g)}</span><b>${hit?km(g.error):'—'}</b></button>`).join('')}</div>
       </section>
@@ -112,7 +113,8 @@
     <p>${t('We use the default study settings and keep only models with a location for the same event and time window. GPS and water-only models require data. Combined loading uses available inputs. GPS proxy and Chamoli rupture geometry are scenarios. Controls, repeated baselines and models of counts alone are excluded. The Dingri replay excludes one event inside Nepal.','हामी उही समय र घटनाका लागि स्थान दिने मूल मोडेल तुलना गर्छौँ। GPS र पानीका लागि तथ्याङ्क चाहिन्छ। संयुक्त भारमा उपलब्ध तथ्याङ्क प्रयोग हुन्छ। GPS अनुमान र चमोलीको आकार परिकल्पना हुन्। नियन्त्रण, दोहोरिएका र सङ्ख्या मात्र दिने मोडेल हटाइएका छन्। दिङ्ग्रीमा नेपालभित्रको एउटा घटना हटाइएको छ।')}</p>
     <p>${t('This is a historical comparison using revised records. A close match in one week does not establish forecasting skill.','यो संशोधित अभिलेखको ऐतिहासिक तुलना हो। एक साताको नतिजाले भविष्यवाणी गर्ने क्षमता प्रमाणित गर्दैन।')}</p></details>`;
     const pins=[...$('mcPins').querySelectorAll('button')],rows=[...$('mcList').children],keys=[...$('mcGroups').children];
-    let active=hit?0:-1;
+    const selected=groups.findIndex(g=>g.keys.includes(api.rankedModel));
+    let active=selected>=0?selected:hit?0:-1;
     function select(i,from){
       active=i;
       for(const [j,g] of groups.entries()){
@@ -338,5 +340,5 @@
       observer.disconnect();map?.remove();cancelAnimationFrame(frame);
     }};
   }
-  window.Epicentres={show,close,valid};
+  window.Epicentres={show,close,valid,catalog};
 })();
