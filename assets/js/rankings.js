@@ -105,9 +105,10 @@
     root.innerHTML=`<div class="rkTop"><div><div class="labKicker">${t('Historical accuracy','ऐतिहासिक शुद्धता')} · ${modelCount(keys.length)}</div>
       <h2>${t('Which model came closest?','कुन मोडेल सबैभन्दा नजिक आयो?')}</h2></div>
       <button id="rkCSV">${t('All results','सबै नतिजा')} ↓ CSV</button></div>
-      <div class="rkFilters"><label>${t('Compare on the same earthquakes','उही भूकम्पमा तुलना')}<select id="rkGroup">${samples.map((g,i)=>opt(i,g.title+' · '+count(g.sample.length))).join('')}</select></label>
+      <p id="rkIntro"></p>
+      <div class="rkFilters"><label>${t('Earthquake group','भूकम्प समूह')}<select id="rkGroup">${samples.map((g,i)=>opt(i,g.title+' · '+count(g.sample.length))).join('')}</select></label>
       <label>${t('Rank by','क्रमको आधार')}<select id="rkMetric">${Object.entries(metrics).map(([k,a])=>opt(k,a[0])).join('')}</select></label></div>
-      <label id="rkRange" hidden>${t('Distance limit','दूरी सीमा')} <output></output><input id="rkRadius" type="range" min="5" max="200" step="5" value="${radius}"></label>
+      <label id="rkRange" for="rkRadius" hidden>${t('Distance limit','दूरी सीमा')} <output for="rkRadius"></output><input id="rkRadius" aria-label="${t('Distance limit in kilometres','दूरी सीमा किमिमा')}" type="range" min="5" max="200" step="5" value="${radius}"></label>
       <section class="rkCard">
         <div id="rkSummary" aria-live="polite"></div>
         <div id="rkBoard"></div>
@@ -130,6 +131,16 @@
         <p>${t('We rank before rounding. Equal distances share rank. Outright and shared firsts depend on which models qualify. The two-model chart counts a tie when the two distances match.','क्रम निर्धारण पूरा मानबाट हुन्छ। बराबर दूरीमा उही स्थान हुन्छ। एकल र साझा पहिलो स्थान योग्य मोडेलमा निर्भर छन्। दुई मोडेलको समान दूरीलाई बराबरी गनिन्छ।')}</p>
         <p>${t('Each event has equal weight, so longer sequences can count more. Aftershocks within one sequence are related. Some models use revised records or scenarios. These replays cannot establish future prediction skill.','सबै घटनाको भार बराबर छ। धेरै घटना भएका शृङ्खलाको प्रभाव बढी हुन्छ। एउटै शृङ्खलाका परकम्प सम्बन्धित हुन्छन्। केही मोडेलमा संशोधित तथ्याङ्क र परिकल्पना छन्। यो तुलनाले भविष्यवाणी क्षमता प्रमाणित गर्दैन।')}</p>
       </details>`;
+    const common=events.filter(e=>keys.every(k=>Number.isFinite(e.distances[k])));
+    const complete=keys.filter(k=>events.every(e=>Number.isFinite(e.distances[k]))).length;
+    const commonGroup=samples.find(g=>g.sample.length===common.length&&g.sample.every((e,i)=>e===common[i]));
+    $('rkIntro').textContent=commonGroup?t(
+      `Only ${complete} models cover all ${events.length} events. Select ${commonGroup.title} to compare all ${keys.length} models on the same ${common.length} events.`,
+      `सबै ${events.length} घटनामा ${complete} मोडेल मात्र उपलब्ध छन्। सबै ${keys.length} मोडेल उही ${common.length} घटनामा तुलना गर्न ${commonGroup.title} छान्नुहोस्।`
+    ):t(
+      'Each ranking uses only models that cover the whole selected group.',
+      'हरेक वरीयतामा छानिएको समूहका सबै घटनामा उपलब्ध मोडेल मात्र छन्।'
+    );
     $('rkGroup').value=group;$('rkMetric').value=metric;
     function board(){
       const sample=samples[group].sample,scores=rank(sample,keys,metric,radius);
@@ -147,6 +158,7 @@
         <small>${metric==='rate'?s.inside+' / '+sample.length:s.solo+t(' outright',' एकल')+' · '+s.shared+t(' tied first',' साझा पहिलो')}</small>
       </button>`).join('');
       $('rkBoard').classList.toggle('rkLong',scores.length>6);
+      $('rkBoard').scrollTop=0;
       $('rkHelp').textContent=metrics[metric][1]+' '+t('Pick a row to compare below.','तल तुलना गर्न पङ्क्ति छान्नुहोस्।');
       $('rkBoard').querySelectorAll('button').forEach(b=>b.onclick=()=>{
         if(left!==b.dataset.key){right=left;left=b.dataset.key}
@@ -195,7 +207,7 @@
         current=i;
         const e=rows[i];selected=e.hit.id;
         buttons.forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
-        panel.querySelector('strong').textContent=text(e);
+        panel.querySelector('strong').textContent=(i+1)+' / '+rows.length+' · '+text(e);
         const diff=Math.abs(a(e)-b(e));
         panel.querySelector('p').innerHTML=`${dot(left)} ${name(left)} <b>${km(a(e))}</b> · ${dot(right)} ${name(right)} <b>${km(b(e))}</b>
           <span>${tied(a(e),b(e))?terms[1]:name(a(e)<b(e)?left:right)+t(' was closer by ',' नजिक थियो ')+km(diff)}</span>`;
@@ -214,7 +226,19 @@
           e.preventDefault();buttons[i+(e.key==='ArrowLeft'?-1:1)]?.focus();
         };
       });
-      select(current,true);
+      function axis(){
+        const years=plot.querySelector('.rkYears');
+        const width=scroller.scrollWidth/rows.length;
+        if(!width)return;
+        const first=Math.max(0,Math.floor(scroller.scrollLeft/width));
+        const last=Math.min(rows.length-1,Math.ceil((scroller.scrollLeft+scroller.clientWidth)/width)-1);
+        years.firstChild.textContent=date(rows[first].hit.date,true);
+        years.lastChild.textContent=date(rows[last].hit.date,true);
+        years.children[1].textContent=scroller.scrollWidth>scroller.clientWidth?
+          t('Scroll for more ↔','थप हेर्न सार्नुहोस् ↔'):count(rows.length)+' · '+t('earliest to latest','पुरानोदेखि नयाँ');
+      }
+      scroller.onscroll=axis;
+      select(current,true);axis();
     }
     function coverage(){
       const all=$('rkAll');
