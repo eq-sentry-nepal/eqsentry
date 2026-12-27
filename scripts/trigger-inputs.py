@@ -14,6 +14,13 @@ PRODUCTS = {
     'us6000pi9w': 'us/1754862989124',
     'us20002926': 'atlas/1594162031303',
     'usp00095cb': 'atlas/1594169187275',
+    # Preferred USGS ShakeMap grids, including the no-target Jajarkot sequence.
+    'usp0001959': 'atlas/1594164555905',
+    'usp0003k6t': 'atlas/1594165907947',
+    'usp000atjx': 'atlas/1600454101912',
+    'us7000incn': 'us/1673537577444',
+    'us6000lcgj': 'us/1701687759425',
+    'us7000l8p5': 'us/1704772934312',
 }
 
 
@@ -28,7 +35,8 @@ def sample(study):
             data = response.read()
     root = ET.fromstring(data)
     event = root.find('{*}event').attrib
-    assert event['event_id'] == event_id
+    assert event['event_id'] == event_id == study['rows'][0][0]
+    assert all(abs(float(event[k]) - v) < .001 for k, v in zip(('lon','lat'), study['rows'][0][4:6]))
     spec = root.find('{*}grid_specification').attrib
     nx, ny = int(spec['nlon']), int(spec['nlat'])
     fields = {f.get('name'): f for f in root.findall('{*}grid_field')}
@@ -68,4 +76,7 @@ def sample(study):
 
 if __name__ == '__main__':
     studies = json.loads(pathlib.Path('data/ruptures.json').read_text())
+    for s in json.loads(pathlib.Path('data/nepal-replays.json').read_text())['sequences']:
+        studies.append(dict(id=s['rows'][0][0], rows=s['rows']))
+    assert len(studies) == len(PRODUCTS)
     print(json.dumps([sample(g) for g in studies], separators=(',', ':')))

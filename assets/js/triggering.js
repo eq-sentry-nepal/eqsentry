@@ -74,10 +74,25 @@
       return values[ids.get(x+','+y)];
     });
   }
-  function evaluate(run,shake){
-    const {main,layers}=run;
+  // This branch needs only the catalogue and mainshock shaking field.
+  // Share the original transformation with the multi-model replay.
+  function shakingGrid(base,values,m){
+    return weighted(base,values.map(x=>x===null?1:1+m*x/1000));
+  }
+  function validate(main,shake){
     if(shake.id!==main.id||shake.center[0]!==main.lon||shake.center[1]!==main.lat||
       shake.pgv.length!==T.cells.length||!shake.pgv.every(x=>x===null||Number.isFinite(x)&&x>=0))throw Error('ShakeMap mismatch');
+    if(!shake.pgv.some(Number.isFinite))throw Error('Missing PGV field');
+  }
+  function dynamic(main,w,shake){
+    validate(main,shake);
+    const target=w.targets[0],base=w.models[1].grid;
+    const m=memory(w.cut,scenarios[3][1]);
+    return score(shakingGrid(base,shake.pgv.map(peak),m),target);
+  }
+  function evaluate(run,shake){
+    const {main,layers}=run;
+    validate(main,shake);
     const stress=shake.pgv.map(peak);
     const controls=[90,180,270].map(a=>rotate(stress,a));
     const initial=layers.map(l=>l.matrix.map(s=>-.6*(s[0]+s[1]+s[2])/3));
@@ -99,7 +114,7 @@
           // Short-lived shaking exposure scenario. No inferred wave polarity.
           const m=memory(cut,name==='rotation'?7:p);
           const values=name==='rotation'?controls[p/90-1]:stress;
-          grid=weighted(base,values.map(x=>x===null?1:1+m*x/1000));
+          grid=shakingGrid(base,values,m);
           if(j===3)fields.push(stress.map(x=>x===null?null:x*m));
         }else{
           const delta=flow.get(p)[k];
@@ -134,7 +149,7 @@
     T.cells.forEach(([x,y],i)=>out.push([run.id,w.cut,x,y,run.shake.pgv[i],run.stress[i],...w.fields.map(f=>f[i]),...w.scores.slice(0,5).map(s=>s.grid[i])].join(',')));
     return out;
   }
-  scope.TriggerLab={rotate,scenarios,simulate,evaluate,rate,peak,memory,neighbours,step,diffusion,weighted,csv,cells};
+  scope.TriggerLab={dynamic,rotate,scenarios,simulate,evaluate,rate,peak,memory,neighbours,step,diffusion,weighted,csv,cells};
   if(worker)scope.onmessage=({data:{sets,history,shakes}})=>{
     for(const s of sets)scope.postMessage(simulate(s,history,sets,shakes));
   };
@@ -294,6 +309,7 @@ globalThis.TriggerLab.mount=function mount(root,t){
     }).join('');
     root.innerHTML=`<div class="rTop"><div><div class="labKicker">${t('Three independent tests · aftershocks','तीन स्वतन्त्र परीक्षण · परकम्प')}</div><h2>${t('Which model comes closest to the next event?','कुन मोडेल अर्को घटनासँग नजिक छ?')}</h2></div>
       <button id="trJump">${t('Compare results','नतिजा तुलना')} ↓</button></div>
+      <a href="#dynamic">${t('Dynamic stress vs Omori · all 37 events','गतिशील तनाव र ओमोरी · सबै ३७ घटना')} →</a>
       <div class="trModels">${modelButtons}</div>
       <p class="labSmall">${t('Kashmir + Dingri median miss','कश्मीर + दिङ्ग्री मध्य त्रुटि')} · Omori <b>${fmt(R.summary(primary,0).median)} km</b> → ${names()[v.model]} <b>${fmt(selected.median)} km</b> · ${selected.n} ${t('active weeks','सक्रिय साता')}</p>
       <div class="rCases">${caseButtons}</div>
