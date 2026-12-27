@@ -37,10 +37,17 @@ def sample(study):
     event = root.find('{*}event').attrib
     assert event['event_id'] == event_id == study['rows'][0][0]
     assert all(abs(float(event[k]) - v) < .001 for k, v in zip(('lon','lat'), study['rows'][0][4:6]))
+    lon, lat = study['rows'][0][4:6]
+    pgv = sample_grid(root,lon,lat)
+    return dict(id=event_id, url=url, updated=int(version.split('/')[1]),
+                stations=int(event['seismic_stations']), center=[lon, lat], pgv=pgv)
+
+
+def sample_grid(root,lon,lat):
     spec = root.find('{*}grid_specification').attrib
     nx, ny = int(spec['nlon']), int(spec['nlat'])
     fields = {f.get('name'): f for f in root.findall('{*}grid_field')}
-    assert fields['PGV'].get('units') == 'cm/s'
+    assert fields['PGV'].get('units') in ('cm/s', 'cms')
     index = int(fields['PGV'].get('index')) - 1
     rows = root.find('{*}grid_data').text.strip().splitlines()
     assert len(rows) == nx * ny
@@ -65,13 +72,11 @@ def sample(study):
         return round((1-b)*((1-a)*val(i,j) + a*val(i+1,j)) +
                      b*((1-a)*val(i,j+1) + a*val(i+1,j+1)), 5)
 
-    lon, lat = study['rows'][0][4:6]
     km = 111.2 * math.cos(math.radians(lat))
     pgv = [interpolate(lon+x/km, lat+y/111.2)
            for x in range(-250, 251, 10) for y in range(-250, 251, 10)
            if x*x+y*y <= 250**2]
-    return dict(id=event_id, url=url, updated=int(version.split('/')[1]),
-                stations=int(event['seismic_stations']), center=[lon, lat], pgv=pgv)
+    return pgv
 
 
 if __name__ == '__main__':

@@ -55,6 +55,7 @@
       <div class="dsHead"><div><div class="labKicker">${t('Fixed parameters · historical replay','स्थिर मापदण्ड · ऐतिहासिक परीक्षण')}</div>
       <h2>${dyn} vs ${base}</h2></div><button id="dsCSV">${t('All events','सबै घटना')} ↓ CSV</button></div>
       <p>${t('Omori uses clusters of earlier aftershocks. Dynamic stress adds the main earthquake’s estimated shaking, with less influence as time passes. Did it move the estimate closer?','ओमोरीले पहिलेका परकम्पको समूह प्रयोग गर्छ। गतिशील तनावले मुख्य भूकम्पको अनुमानित कम्पन थप्छ। यसको प्रभाव समयसँगै घट्छ। के यसले अनुमान नजिक ल्यायो?')}</p>
+      <a class="rkLink" href="#first-week">${t('First seven days · time-stamped inputs','पहिलो सात दिन · समयसहितका तथ्याङ्क')} →</a>
       <div id="dsFilters">${titles.map((v,i)=>`<button>${v} <b>${options[i].length}</b></button>`).join('')}</div>
       <section class="dsPanel"><div id="dsSummary" aria-live="polite"></div><div id="dsMeasures"></div></section>
       <section class="dsPanel"><div class="dsHead"><h3>${t('Distance from the epicentre','अधिकेन्द्रबाट दूरी')}</h3>

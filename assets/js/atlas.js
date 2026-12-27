@@ -541,5 +541,5 @@
     }
   }
   new MutationObserver(enhance).observe($('labWorkspace'),{childList:true,subtree:true});
-  window.LabAtlas={start,compare,probe};
+  window.LabAtlas={start,compare,probe,map,credits};
 })();

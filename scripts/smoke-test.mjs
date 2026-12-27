@@ -831,6 +831,46 @@ try {
     assert.equal(check.length,2);assert(check.every(s=>s.place===1&&s.mean===1&&s.credit===1&&s.rate===1));
   }catch(e){fail('Historical ranking: '+e.message)}
 
+// First-week replay. Check both origin and index times and isolate outcome data.
+try{
+  const c={};
+  for(const name of ['experiments','triggering','first-week'])runInNewContext(read('assets/js/'+name+'.js'),c);
+  const F=c.FirstWeek,data=JSON.parse(read('data/first-week.json'));
+  const runs=data.map(s=>F.replay(s)),rows=runs.flatMap(v=>v.rows);
+  assert.equal(data.length,10);
+  assert.equal(runs.map(v=>v.rows.length).join(),'0,9,0,0,0,0,0,0,1,0');
+  assert.equal(new Set(rows.map(r=>r.hit.id)).size,10);
+  const stats=F.summary(rows);
+  assert.equal(stats.counts.join(),'5,0,5');
+  assert.equal(stats.o.mean.toFixed(2),'24.25');
+  assert.equal(stats.d.mean.toFixed(2),'23.57');
+  assert.equal(stats.o.near,4);
+  assert.equal(stats.d.near,7);
+  for(const run of runs.filter(v=>v.s.start)){
+    assert.equal(run.s.targets.length,run.rows.length+run.skipped+run.additional);
+    for(const r of run.rows){
+      assert(r.h>0&&r.h<168&&r.hit.date>=r.time&&r.hit.date<r.time+3600000);
+      assert(r.shake.updated<r.time&&r.shake.indexed<r.time);
+      assert(r.past.length>0&&r.past.every(v=>v.id!==r.hit.id&&v.m>=4.5));
+      for(const v of [r.main,...r.past])assert(Math.max(v.date,v.update,v.indexed)<r.time);
+      assert(r.peaks.every(i=>Number.isFinite(r.shake.pgv[i])));
+      const base=r.grids[0],floor=.02/base.length;
+      const mem=Math.exp(-r.cut/7)*(1-Math.exp(-1));
+      const raw=base.map((p,i)=>Math.max(0,p-floor)*(1+mem*(r.shake.pgv[i]??0)*.01*30e9/3500/1e6));
+      const total=raw.reduce((a,b)=>a+b,0);
+      assert(r.grids[1].every((v,i)=>Math.abs(v-(floor+.98*raw[i]/total))<1e-12));
+    }
+  }
+  const probe=rows[0],seq=structuredClone(data.find(s=>s.id===probe.id));
+  seq.targets=[];
+  seq.changes.late=[[probe.time-2000,probe.time-3000,6,probe.main.lon,probe.main.lat,probe.time]];
+  seq.grids.push({...probe.shake,indexed:probe.time,pgv:[]});
+  assert.deepEqual(F.estimate(F.inputs(seq,probe.h)),probe.grids);
+  const lines=F.csv(rows).trim().split('\r\n');
+  assert.equal(lines.length,11);
+  assert(lines.every(line=>line.split(',').length===25));
+}catch(e){fail('First-week replay: '+e.message)}
+
 /* report */
 if (failures.length) {
   console.error(`✗ ${failures.length} failure(s):\n` + failures.map((f) => "  - " + f).join("\n"));
